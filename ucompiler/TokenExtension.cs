@@ -42,6 +42,24 @@ namespace Compiler
             return toks.Next() == str && toks.Current.ConstType == constType;
         }
 
+        public static bool LookIfNext(this TokenStream toks, string str) {
+            var res = toks.Next() == str;
+            toks.PushBack();
+            return res;
+        }
+
+        public static bool LookIfNext(this TokenStream toks, string str, TokenType tokType) {
+            var res = toks.Next() == str && toks.Current.Type == tokType;
+            toks.PushBack();
+            return res;
+        }
+
+        public static bool LookIfNext(this TokenStream toks, string str, ConstantType constType) {
+            var res = toks.Next() == str && toks.Current.ConstType == constType;
+            toks.PushBack();
+            return res;
+        }
+
         public static void CheckNext(this TokenStream toks, string str, TokenType type, ExceptionType extype) {
             if (!toks.IsNext(str, type))
                 InfoProvider.AddError("`" + str + "` expected", extype, toks.SourcePosition);

@@ -105,6 +105,12 @@ namespace Compiler
         }
 
         private void parseAttribute(TokenStream gStream) {
+            if (!gStream.LookIfNext(ATTR)) {
+                return;
+            }
+
+            gStream.Next();
+
             AttributeReader reader = new AttributeReader(gStream);
 
             var attr = reader.Read();
@@ -233,9 +239,10 @@ namespace Compiler
 
                 classList.Add(clazz);
             }
-            else if (clazz.IsDefined)
+            else if (clazz.IsDefined) {
                 InfoProvider.AddError($"Class with name `{className}` already defined here `{clazz.DeclarationPosition}`",
                                       ExceptionType.ClassRedefinition, gStream.SourcePosition);
+            }
             else {
                 classList.Add(clazz);
                 clazz.IsDefined = true;
@@ -243,18 +250,33 @@ namespace Compiler
 
             bindedAttributeList.Clear();
 
+            // TODO: Inheritance here
+
+            parseClassBody(gStream, clazz);
+        }
+
+        private void parseClassBody(TokenStream gStream, ClassType clazz) {
+
             gStream.CheckNext(BLOCK_O, TokenType.Delimiter, ExceptionType.Brace);
 
-            while (!gStream.Eof) {
-                var entry = readCommonClassEntry(clazz, gStream);
-                entry.Class = clazz;
+            while (!gStream.LookIfNext(BLOCK_C, TokenType.Delimiter)) {
 
+                var entry = readCommonClassEntry(clazz, gStream);
+                var typeOrCtorName = gStream.NextType(TypeReaderConf.IncludeVoid);
+                
                 gStream.Next();
-                //TODO: Move attributes parsing to readCommonClassEntry()
-                if (gStream.Is(ATTR)) {
-                    parseAttribute(gStream);
+
+                if (gStream.Is(PAR_O, TokenType.Delimiter)) {
+                    // Ctor
+                    parseConstructor(entry, gStream);
                 }
-                else if (gStream.Is(BLOCK_O) || gStream.Is(SHORT_FUNC_DECL)) {
+                else if (gStream.Current.IsIdentifier()) {
+                    // Field or Prop or Method
+                    entry.Name = gStream.Current;
+                    parseFieldOrPropertyOrMethod(entry, gStream);
+                }
+
+                if (gStream.Is(BLOCK_O) || gStream.Is(SHORT_FUNC_DECL)) {
                     // Property
                     if (entry.HasVoidType)
                         InfoProvider.AddError("Void type not allowed for properties", ExceptionType.IllegalType, gStream.SourcePosition);
@@ -295,13 +317,43 @@ namespace Compiler
             }
         }
 
+        private void parseConstructor(CommonClassEntry entry, TokenStream stream) {
+            ;
+        }
+
+        private void parseFieldOrPropertyOrMethod(CommonClassEntry entry, TokenStream stream) {
+            stream.Next();
+
+            if (stream.Is(ASSIGN, TokenType.Operator) || stream.Is(SEMICOLON, TokenType.Semicolon)) {
+                // Field
+                parseField(entry, stream);
+            }
+            else if (stream.Is(BLOCK_O, TokenType.Delimiter)) {
+                // Property
+                parseProperty(entry, stream);
+
+            }
+            else if (stream.Is(PAR_O, TokenType.Delimiter)) {
+                // Method
+                parseMethod(entry, stream);
+            }
+        }
+
         private Field parseField(CommonClassEntry entry, TokenStream gStream) {
             Field field = new Field();
-            if (gStream.Is(SEMICOLON) && entry.Modifiers.HasFlag(ClassEntryModifiers.Const))
+
+            if (entry.Modifiers.HasFlag(ClassEntryModifiers.Native)) {
+                InfoProvider.AddError("Fields can't be native", ExceptionType.IllegalModifier, gStream.SourcePosition);
+            }
+            if (gStream.Is(SEMICOLON) && entry.Modifiers.HasFlag(ClassEntryModifiers.Const)) {
                 InfoProvider.AddError("Const field must be initialized immediately", ExceptionType.UninitedConstant, gStream.SourcePosition);
+            }
+
             field.FromClassEntry(entry);
+
             if (gStream.Is(ASSIGN)) {
                 gStream.Next();
+                // TODO: Parse here
                 field.InitialExpressionPosition = gStream.TokenPosition;
                 gStream.SkipTo(SEMICOLON, false);
             }
@@ -417,13 +469,16 @@ namespace Compiler
         private CommonClassEntry readCommonClassEntry(ClassType clazz, TokenStream gStream) {
             CommonClassEntry entry = new CommonClassEntry();
 
+            parseAttribute(gStream);
+
             entry.AttributeList = bindedAttributeList;
             entry.Scope = readScope(gStream);
             entry.DeclarationPosition = gStream.SourcePosition;
-            entry.Modifiers = readModifiers(gStream);
+            entry.Modifiers |= readStatic(gStream) | readConst(gStream) | readNative(gStream) /*| readOverride()*/ ;
+            entry.Class = clazz;
 
             // Search | Predefine strategy
-            entry.Type = searchOrPredefineType(gStream.CurrentType(TypeReaderConf.IncludeVoid));
+            /*entry.Type = searchOrPredefineType(gStream.CurrentType(TypeReaderConf.IncludeVoid));
 
             if (gStream.Next().Type == TokenType.Identifier)
                 entry.Name = gStream.Current;
@@ -439,7 +494,7 @@ namespace Compiler
                 entry.Type = null;
                 entry.Modifiers |= ClassEntryModifiers.Constructor;
                 gStream.PushBack();
-            }
+            }*/
 
             bindedAttributeList.Clear();
 
@@ -466,23 +521,42 @@ namespace Compiler
             return scope;
         }
 
-        private ClassEntryModifiers readModifiers(TokenStream gStream) {
-            // [static [native|const]]
+        private ClassEntryModifiers readStatic(TokenStream gStream) {
             var token = gStream.Next();
             ClassEntryModifiers modifiers = ClassEntryModifiers.None;
             if (token == STATIC) {
                 modifiers |= ClassEntryModifiers.Static;
-                token = gStream.Next();
+            }
+            else {
+                gStream.PushBack();
             }
 
+            return modifiers;
+        }
+
+        private ClassEntryModifiers readConst(TokenStream gStream) {
+            var token = gStream.Next();
+            ClassEntryModifiers modifiers = ClassEntryModifiers.None;
+            if (token == CONST) {
+                modifiers |= ClassEntryModifiers.Const;
+            }
+            else {
+                gStream.PushBack();
+            }
+
+            return modifiers;
+        }
+
+        private ClassEntryModifiers readNative(TokenStream gStream) {
+            var token = gStream.Next();
+            ClassEntryModifiers modifiers = ClassEntryModifiers.None;
             if (token == NATIVE) {
                 modifiers |= ClassEntryModifiers.Native;
-                gStream.Next();
             }
-            else if (token == CONST) {
-                modifiers |= ClassEntryModifiers.Const;
-                gStream.Next();
+            else {
+                gStream.PushBack();
             }
+
             return modifiers;
         }
 
