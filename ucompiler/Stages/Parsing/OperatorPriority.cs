@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Compiler
 {
-    public class Operation
+    /*public class Operation
     {
         private enum OpPosition : byte {
             Unknown, Prefix, Postfix
@@ -293,5 +293,5 @@ namespace Compiler
             if (prior1 == prior2) return true;
             else return false;
         }
-    }
+    }*/
 }

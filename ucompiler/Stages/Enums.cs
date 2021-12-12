@@ -48,7 +48,7 @@ namespace Compiler
         Char, UI8, I8, UI16, I16, UI32, I32, UI64, I64, Double, String, Null, Bool, Void, Object, Array, Class
     }
 
-    public enum Scope : byte
+    public enum AccessModifier : byte
     {
         Private, Public, Protected, Internal, None
     }
@@ -56,11 +56,6 @@ namespace Compiler
     public enum BinaryType
     {
         Executable, Library
-    }
-
-    public enum InfoType
-    {
-        Info, Warning, Error
     }
 
     public enum ExceptionType
@@ -123,7 +118,9 @@ namespace Compiler
         KeywordExpected,
         OverflowWarning,
         UndefinedType,
-        MemberNotFound
+        MemberNotFound,,
+        IdentifierExpected
+        UnexpectedOperation
     }
 
     public enum DeclarationForm
@@ -137,7 +134,7 @@ namespace Compiler
     }
 
     [Flags]
-    public enum ClassEntryModifiers
+    public enum ClassEntityModifiers
     {
         None, Const, Static, Native,
         Constructor

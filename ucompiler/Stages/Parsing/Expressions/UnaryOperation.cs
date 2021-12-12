@@ -1,0 +1,14 @@
+namespace Compiler.Stages.Parsing.Expressions
+{
+    public class UnaryOperation : Operation
+    {
+        public override int ChildCount => 1;
+
+        public IExpressionNode Left { get; set; }
+
+        public UnaryOperation(OperationType type)
+            : base(type)
+        {
+        }
+    }
+}

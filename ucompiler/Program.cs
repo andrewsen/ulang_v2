@@ -19,6 +19,11 @@ namespace Compiler
                 Environment.Exit(1);
             };
 
+            TokenStream ts = new TokenStream("x = y[3][z-5]\n", "<test>");
+            ts.Next();
+            var expr = compiler.parseExpression(ts);
+            return;
+
             //var expr = compiler.parseExpression(new TokenStream(args[0], "<stdin>")) as Expression;
             ////var root = compiler.buildAST(expr);
             //foreach(var tok in expr.Tokens)
@@ -29,13 +34,12 @@ namespace Compiler
             //InfoProvider.Print();
             //try
             //{
-            compiler.Compile();
+            //compiler.Compile();
             //}
             //catch(Exception)
             //{
             //    InfoProvider.Print();
             //}
-            return;
             //Token tok = stream.Next();
             //while (tok.Type != TokenType.EOF)
             //{

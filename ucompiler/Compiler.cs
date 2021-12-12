@@ -1,30 +1,36 @@
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Reflection.Metadata;
+using System.Security.Authentication.ExtendedProtection;
 using System;
 using System.Linq;
 using System.IO;
 
-using static Compiler.Alphabet;
+using static Compiler.Stages.Tokenization.Alphabet;
 using System.Collections.Generic;
+using System.Security.Cryptography;
+using Compiler.Stages.Tokenization;
 
 namespace Compiler
 {
     public class Compiler
     {
         public CompilerConfig Config;
-        private AttributeList bindedAttributeList = new AttributeList();
-        private DirectiveList directiveList = new DirectiveList();
-        private MetadataList metadataList = new MetadataList();
-        private TypeTable typeTable = new TypeTable();
-        private ClassList classList = new ClassList();
+        private AttributeList boundAttributes = new();
+        private DirectiveList directiveList = new();
+        private MetadataList metadataList = new();
+        private TypeTable typeTable = new();
+        private ClassList classList = new();
 
         public ClassList ClassList => classList;
 
-        private List<Token> defaultSyncList = new List<Token>
+        private List<Token> defaultSyncList = new()
         {
             new Token { Representation = SEMICOLON, Type = TokenType.Semicolon },
             new Token { Representation = BLOCK_C, Type = TokenType.Delimiter },
         };
 
-        private List<string> keywords = new List<string>
+        private List<string> keywords = new()
         {
             VAR, IF, ELSE, FOR, WHILE, FOREACH, DO, BREAK, CONTINUE, RETURN, SWITCH, CASE,
             DEFATULT, IMPORT, CLASS, STATIC, NATIVE, CONST, PUBLIC, PRIVATE, PROTECTED, NEW, IS, AS
@@ -50,7 +56,22 @@ namespace Compiler
             });
         }
 
-        public void Compile() {
+        public void Compile()
+        {
+            foreach (var src in Config.Sources) {
+                var sourceHolder = new SourceHolder(src);
+                var tokenizer = new Tokenizer(Config, sourceHolder);
+                var tokenStream = tokenizer.Tokenize();
+
+                var parser = new Parser(Config, sourceHolder);
+                var root = parser.Parse(tokenStream);
+
+                // codeGen
+            }
+        }
+
+        public void CompileOld() {
+
             foreach (var src in Config.Sources) {
                 // Parsing classes and their content (fields, props, methods)
                 parseGlobalScope(src);
@@ -74,7 +95,7 @@ namespace Compiler
 
         private void compileClass(ClassType clazz) {
             foreach (var method in clazz.SymbolTable.Methods) {
-                evalMethod(method);
+                //evalMethod(method);
             }
         }
 
@@ -94,11 +115,11 @@ namespace Compiler
                         parseImport(gStream);
                         break;
                     case PUBLIC:
-                        parseClass(gStream, Scope.Public);
+                        parseClass(gStream, AccessModifier.Public);
                         break;
                     case PRIVATE:
                     case CLASS:
-                        parseClass(gStream, Scope.Private);
+                        parseClass(gStream, AccessModifier.Private);
                         break;
                 }
             }
@@ -166,7 +187,7 @@ namespace Compiler
                     if (!attr.Binded)
                         InfoProvider.AddError("@RuntimeInternal must be binded to method (check `;`)", ExceptionType.AttributeException, gStream.SourcePosition);
                     //throw new AttributeException("RuntimeInternal", "`@RuntimeInternal` must be binded to function (check `;`)");
-                    bindedAttributeList.Add(attr);
+                    boundAttributes.Add(attr);
                     break;
                 case "Entry":
                     if (attr.Data.Count != 0)
@@ -175,7 +196,7 @@ namespace Compiler
                     if (!attr.Binded)
                         InfoProvider.AddError("@Entry must be binded to method (check `;`)", ExceptionType.AttributeException, gStream.SourcePosition);
                     //throw new AttributeException("Entry", "`@Entry` must be binded to function (check `;`)");
-                    bindedAttributeList.Add(attr);
+                    boundAttributes.Add(attr);
                     break;
                 case "Debug:Set": {
                         // Making fallthru if debug option is disabled
@@ -224,9 +245,8 @@ namespace Compiler
             throw new NotImplementedException();
         }
 
-        private void parseClass(TokenStream gStream, Scope classScope) {
+        private void parseClass(TokenStream gStream, AccessModifier classScope) {
             var className = gStream.GetIdentifierNext();
-
             ClassType clazz = searchComplexType(className);
 
             if (clazz == null) {
@@ -234,7 +254,7 @@ namespace Compiler
                     IsDefined = true,
                     DeclarationPosition = gStream.SourcePosition,
                     Scope = classScope,
-                    AttributeList = bindedAttributeList
+                    AttributeList = boundAttributes
                 };
 
                 classList.Add(clazz);
@@ -248,7 +268,7 @@ namespace Compiler
                 clazz.IsDefined = true;
             }
 
-            bindedAttributeList.Clear();
+            boundAttributes.Clear();
 
             // TODO: Inheritance here
 
@@ -256,26 +276,34 @@ namespace Compiler
         }
 
         private void parseClassBody(TokenStream gStream, ClassType clazz) {
-
             gStream.CheckNext(BLOCK_O, TokenType.Delimiter, ExceptionType.Brace);
 
             while (!gStream.LookIfNext(BLOCK_C, TokenType.Delimiter)) {
 
                 var entry = readCommonClassEntry(clazz, gStream);
-                var typeOrCtorName = gStream.NextType(TypeReaderConf.IncludeVoid);
+                var typeName = gStream.GetIdentifierNext();
                 
                 gStream.Next();
 
+                IClassElement parsedClassEntry;
+
                 if (gStream.Is(PAR_O, TokenType.Delimiter)) {
                     // Ctor
-                    parseConstructor(entry, gStream);
+                    entry.Name = typeName;
+                    parsedClassEntry = parseConstructor(entry, gStream);
                 }
-                else if (gStream.Current.IsIdentifier()) {
+                else {
+                    gStream.PushBack();
+                    
                     // Field or Prop or Method
+                    entry.Type = parseType(gStream);
                     entry.Name = gStream.Current;
-                    parseFieldOrPropertyOrMethod(entry, gStream);
+                    parsedClassEntry = parseFieldOrPropertyOrMethod(entry, gStream);
                 }
 
+                clazz.AddEntry(parsedClassEntry);
+
+                /*
                 if (gStream.Is(BLOCK_O) || gStream.Is(SHORT_FUNC_DECL)) {
                     // Property
                     if (entry.HasVoidType)
@@ -314,48 +342,46 @@ namespace Compiler
                     break;
 
                 gStream.PushBack();
+                */
             }
         }
 
-        private void parseConstructor(CommonClassEntry entry, TokenStream stream) {
-            ;
-        }
-
-        private void parseFieldOrPropertyOrMethod(CommonClassEntry entry, TokenStream stream) {
+        private IClassElement parseFieldOrPropertyOrMethod(CommonClassEntry entry, TokenStream stream) {
             stream.Next();
 
             if (stream.Is(ASSIGN, TokenType.Operator) || stream.Is(SEMICOLON, TokenType.Semicolon)) {
                 // Field
-                parseField(entry, stream);
+                return parseField(entry, stream);
             }
             else if (stream.Is(BLOCK_O, TokenType.Delimiter)) {
                 // Property
-                parseProperty(entry, stream);
+                return parseProperty(entry, stream);
 
             }
             else if (stream.Is(PAR_O, TokenType.Delimiter)) {
                 // Method
-                parseMethod(entry, stream);
+                return parseMethod(entry, stream);
             }
+            return null;
         }
 
         private Field parseField(CommonClassEntry entry, TokenStream gStream) {
             Field field = new Field();
 
-            if (entry.Modifiers.HasFlag(ClassEntryModifiers.Native)) {
+            if (entry.Modifiers.HasFlag(ClassEntityModifiers.Native)) {
                 InfoProvider.AddError("Fields can't be native", ExceptionType.IllegalModifier, gStream.SourcePosition);
             }
-            if (gStream.Is(SEMICOLON) && entry.Modifiers.HasFlag(ClassEntryModifiers.Const)) {
+            if (gStream.Is(SEMICOLON) && entry.Modifiers.HasFlag(ClassEntityModifiers.Const)) {
                 InfoProvider.AddError("Const field must be initialized immediately", ExceptionType.UninitedConstant, gStream.SourcePosition);
             }
 
             field.FromClassEntry(entry);
 
             if (gStream.Is(ASSIGN)) {
-                gStream.Next();
-                // TODO: Parse here
                 field.InitialExpressionPosition = gStream.TokenPosition;
-                gStream.SkipTo(SEMICOLON, false);
+                gStream.Next();
+                field.InitExpression = parseExpression(gStream);
+                // TODO: Check semicolon
             }
             return field;
         }
@@ -369,9 +395,7 @@ namespace Compiler
                 // Short readonly properties must contain expression, not block
                 Method getter = new Method();
                 getter.FromClassEntry(entry);
-                getter.BodyStream = gStream.Fork();
-
-                gStream.SkipTo(SEMICOLON, false);
+                getter.Scope.Expressions.Add(parseExpression(gStream));
 
                 property.Getter = getter;
             }
@@ -400,37 +424,49 @@ namespace Compiler
         private Method parsePropertyFunction(CommonClassEntry entry, TokenStream gStream) {
             Method function = new Method();
             function.FromClassEntry(entry);
-            function.BodyStream = gStream.Fork();
 
-            if (gStream.Next() == BLOCK_O)
-                gStream.SkipBraced(BLOCK_CHAR_O, BLOCK_CHAR_C);
+            if (gStream.Next() == BLOCK_O) {
+                gStream.Next();
+                parseBlock(function.Scope, gStream);
+            }
             else {
-                gStream.PushBack();
-                gStream.SkipTo(SEMICOLON, true);
+                function.Scope.Expressions.Add(parseExpression(gStream));
             }
 
             return function;
         }
 
+        private IClassElement parseConstructor(CommonClassEntry entry, TokenStream stream) {
+            var ctor = new Constructor();
+            ctor.FromClassEntry(entry);
+            ctor.SetParameters(parseArgumentList(stream));
+            stream.CheckNext(BLOCK_O, TokenType.Delimiter, ExceptionType.UnexpectedToken);
+            stream.Next();
+
+            parseBlock(ctor.Scope, stream);
+
+            return ctor;
+        }
+
         private Method parseMethod(CommonClassEntry entry, TokenStream gStream) {
-            Method method = new Method();
+            var method = new Method();
             method.FromClassEntry(entry);
 
-            ParameterList paramList = readParams(gStream, method);
-            method.SetParameters(paramList);
+            method.SetParameters(parseArgumentList(gStream));
 
             if (gStream.Next() == SHORT_FUNC_DECL) {
                 method.DeclarationForm = DeclarationForm.Short;
                 // Saving method start token (points after '->' symbol)
-                method.BodyStream = gStream.Fork();
+                
+                gStream.Next();
+                method.Scope.Expressions.Add(parseExpression(gStream));
             }
             else if (gStream.Is(BLOCK_O)) {
                 method.DeclarationForm = DeclarationForm.Full;
                 // Saving method start token (points on '{' symbol)
-                method.BodyStream = gStream.Fork(); //gStream.TokenPosition - BLOCK_O.Length;
 
-                // Skipping method body
-                gStream.SkipBraced(BLOCK_CHAR_O, BLOCK_CHAR_C);
+                gStream.Next();
+                parseBlock(method.Scope, gStream);
             }
             else {
                 InfoProvider.AddError("Unexpected symbol", ExceptionType.UnexpectedToken, gStream.SourcePosition);
@@ -439,31 +475,22 @@ namespace Compiler
             return method;
         }
 
-        private ParameterList readParams(TokenStream gStream, Method method) {
-            var plist = new ParameterList();
-            //gStream.Next();
-            if (gStream.IsNext(PAR_C))
-                return plist;
+        private ParameterList parseArgumentList(TokenStream stream) {
+            var list = new ParameterList();
 
-            while (!gStream.Eof) {
+            stream.Next(); // Skip `(`
+            while (!stream.Is(PAR_C)) {
+                var type = parseType(stream);
+                var name = stream.GetIdentifierToken();
 
-                var param = new Parameter(method);
-                // Search | Predefine strategy
-                param.Type = searchOrPredefineType(gStream.CurrentType());
-                param.DeclarationPosition = gStream.SourcePosition;
-                param.Name = gStream.GetIdentifierNext();
+                list.Add(new Parameter(type, name));
 
-                plist.Add(param);
-
-                if (gStream.IsNext(PAR_C))
-                    break;
-                else if (gStream.Is(COMMA))
-                    gStream.Next();
-                else
-                    InfoProvider.AddError("`,` or `)` expected in parameter declaration", ExceptionType.IllegalToken, gStream.SourcePosition);
+                if (!stream.Next().IsOneOf(PAR_C, COMMA)) {
+                    InfoProvider.AddError("Unexpected token in method argument list", ExceptionType.UnexpectedToken, stream.SourcePosition);
+                }
             }
 
-            return plist;
+            return list;
         }
 
         private CommonClassEntry readCommonClassEntry(ClassType clazz, TokenStream gStream) {
@@ -471,8 +498,8 @@ namespace Compiler
 
             parseAttribute(gStream);
 
-            entry.AttributeList = bindedAttributeList;
-            entry.Scope = readScope(gStream);
+            entry.AttributeList = boundAttributes;
+            entry.AccessModifier = readAccessModifier(gStream);
             entry.DeclarationPosition = gStream.SourcePosition;
             entry.Modifiers |= readStatic(gStream) | readConst(gStream) | readNative(gStream) /*| readOverride()*/ ;
             entry.Class = clazz;
@@ -496,36 +523,36 @@ namespace Compiler
                 gStream.PushBack();
             }*/
 
-            bindedAttributeList.Clear();
+            boundAttributes.Clear();
 
             return entry;
         }
 
-        private Scope readScope(TokenStream gStream) {
+        private AccessModifier readAccessModifier(TokenStream gStream) {
             var token = gStream.Next();
-            Scope scope = Scope.Private;
+            AccessModifier modifier = AccessModifier.Private;
             switch (token.ToString()) {
                 case PUBLIC:
-                    scope = Scope.Public;
+                    modifier = AccessModifier.Public;
                     break;
                 case PROTECTED:
-                    scope = Scope.Protected;
+                    modifier = AccessModifier.Protected;
                     break;
                 case PRIVATE:
-                    scope = Scope.Private;
+                    modifier = AccessModifier.Private;
                     break;
                 default:
                     gStream.PushBack();
                     break;
             }
-            return scope;
+            return modifier;
         }
 
-        private ClassEntryModifiers readStatic(TokenStream gStream) {
+        private ClassEntityModifiers readStatic(TokenStream gStream) {
             var token = gStream.Next();
-            ClassEntryModifiers modifiers = ClassEntryModifiers.None;
+            ClassEntityModifiers modifiers = ClassEntityModifiers.None;
             if (token == STATIC) {
-                modifiers |= ClassEntryModifiers.Static;
+                modifiers |= ClassEntityModifiers.Static;
             }
             else {
                 gStream.PushBack();
@@ -534,11 +561,11 @@ namespace Compiler
             return modifiers;
         }
 
-        private ClassEntryModifiers readConst(TokenStream gStream) {
+        private ClassEntityModifiers readConst(TokenStream gStream) {
             var token = gStream.Next();
-            ClassEntryModifiers modifiers = ClassEntryModifiers.None;
+            ClassEntityModifiers modifiers = ClassEntityModifiers.None;
             if (token == CONST) {
-                modifiers |= ClassEntryModifiers.Const;
+                modifiers |= ClassEntityModifiers.Const;
             }
             else {
                 gStream.PushBack();
@@ -547,11 +574,11 @@ namespace Compiler
             return modifiers;
         }
 
-        private ClassEntryModifiers readNative(TokenStream gStream) {
+        private ClassEntityModifiers readNative(TokenStream gStream) {
             var token = gStream.Next();
-            ClassEntryModifiers modifiers = ClassEntryModifiers.None;
+            ClassEntityModifiers modifiers = ClassEntityModifiers.None;
             if (token == NATIVE) {
-                modifiers |= ClassEntryModifiers.Native;
+                modifiers |= ClassEntityModifiers.Native;
             }
             else {
                 gStream.PushBack();
@@ -560,18 +587,18 @@ namespace Compiler
             return modifiers;
         }
 
-        private void evalMethod(Method method) {
+        /*private void evalMethod(Method method) {
             if (method.DeclarationForm == DeclarationForm.Full) {
-                method.Body = evalBlock(new CodeBlock(method.Class, method.Class, method), method.BodyStream);
+                method.Body = parseBlock(new CodeBlock(method.Class, method.Class, method), method.BodyStream);
                 method.Body.Parent = method.Class;
                 method.Body.ClassContext = method.Class;
                 new IRCodeGenerator(method).Generate();
             }
             else
                 InfoProvider.AddError("Short form is unsupported now", ExceptionType.NotImplemented, method.DeclarationPosition);
-        }
+        }*/
 
-        private CodeBlock evalBlock(CodeBlock parent, TokenStream lStream) {
+        private CodeBlock parseBlock(CodeBlock parent, TokenStream lStream) {
             CodeBlock block = new CodeBlock(parent);
 
             while (!lStream.Eof) {
@@ -582,35 +609,37 @@ namespace Compiler
 
                 switch (entryToken.Representation) {
                     case IF:
-                        evalIf(block, lStream);
+                        parseIfBlock(block, lStream);
                         break;
                     case FOR:
-                        evalFor(block, lStream);
+                        parseFor(block, lStream);
                         break;
                     case WHILE:
-                        evalWhile(block, lStream);
+                        parseWhile(block, lStream);
                         break;
                     case DO:
-                        evalDoWhile(block, lStream);
+                        ParseDoWhile(block, lStream);
                         break;
                     case BREAK:
-                        evalBreak(block, lStream);
+                        parseBreak(block, lStream);
                         break;
                     case CONTINUE:
-                        evalContinue(block, lStream);
+                        parseContinue(block, lStream);
                         break;
                     case SWITCH:
                         throw new InternalException("Unimplemented yet");
-                        break;
                     case FOREACH:
                         throw new InternalException("Unimplemented yet");
+                    case VAR:
+                    case VAL:
+                        parseDeclaration(block, lStream);
                         break;
                     case RETURN:
                         // TODO: Andrew Senko: Add control flow control (lol)
                         evalReturn(block, lStream);
                         break;
                     case BLOCK_O:
-                        evalBlock(parent, lStream);
+                        parseBlock(parent, lStream);
                         break;
                     case BLOCK_C:
                         return block;
@@ -624,7 +653,7 @@ namespace Compiler
                         InfoProvider.AddError("Unbound `default` statement", ExceptionType.UnboundDefault, lStream.SourcePosition);
                         break;
                     default:
-                        evalStatement(block, lStream);
+                        parseStatement(block, lStream);
                         break;
                 }
             }
@@ -634,63 +663,56 @@ namespace Compiler
 
         private IExpression evalBlockOrStatement(CodeBlock parent, TokenStream lStream) {
             if (lStream.Is(BLOCK_O, TokenType.Delimiter))
-                return evalBlock(parent, lStream);
+                return parseBlock(parent, lStream);
             return evalExpression(parent, lStream);
         }
 
-        private void evalIf(CodeBlock parent, TokenStream lStream) {
-            If ifStatement = new If(parent);
-            ifStatement.MasterIf = evalConditionalPart(parent, lStream);
-            evalIfTail(ifStatement, parent, lStream);
-            parent.Expressions.Add(ifStatement);
+        private void parseIfBlock(CodeBlock parent, TokenStream lStream) {
+            IfBlock ifBlock = new IfBlock(parent);
+            //ifBlock.MasterIf = evalConditionalPart(parent, lStream);
+            //evalIfTail(ifBlock, parent, lStream);
+
+            ifBlock.ElsePart = parseIf(ifBlock.ConditionBlockList, parent, lStream);
+
+            parent.Expressions.Add(ifBlock);
         }
 
-        private ConditionalPart evalConditionalPart(CodeBlock parent, TokenStream lStream) {
+        private IExpression parseIf(List<ConditionalPart> conditionBlockList, CodeBlock parent, TokenStream stream) {
             ConditionalPart ifPart = new ConditionalPart();
-            var position = lStream.SourcePosition;
 
             // Now token stream points on next token `if` (should be `(` token)
-            if (!lStream.IsNext(PAR_O, TokenType.Delimiter)) {
-                InfoProvider.AddError("`(` expected after `if` keyword as a beginning of condition statement", ExceptionType.MissingParenthesis, lStream.SourcePosition);
-                lStream.PushBack(); // Doing rollback because that symbol might be a start of expression
+            if (!stream.IsNext(PAR_O, TokenType.Delimiter)) {
+                InfoProvider.AddError("`(` expected after `if` keyword as a beginning of condition statement", ExceptionType.MissingParenthesis, stream.SourcePosition);
+                stream.PushBack(); // Doing rollback because that symbol might be a start of expression
             }
 
             // Pointing to start of the condition expression
-            lStream.Next();
-            var condition = evalExpression(parent, lStream, ParsingPolicy.Both);
-            if (condition.ExpressionRoot.Type.Type != DataTypes.Bool)
-                InfoProvider.AddError("Condition in `if` clause should have boolean type, but it does not", ExceptionType.IllegalType, position);
+            stream.Next();
+            var condition = parseExpression(stream);
 
             ifPart.Condition = condition;
-            if (lStream.IsNext(BLOCK_O, TokenType.Delimiter)) {
-                // Block'ed if
-                // if(...) { ... }
-                ifPart.Body = evalBlock(parent, lStream);
+
+            ifPart.Body = evalBlockOrStatement(parent, stream);
+
+            conditionBlockList.Add(ifPart);
+
+            if (stream.Is(ELSE)) {
+                if (stream.IsNext(IF))
+                    return parseIf(conditionBlockList, parent, stream);
+                else
+                    return parseElse(parent, stream);
             }
-            else {
-                // Statement'ed if
-                // if(...) ...;
-                ifPart.Body = evalExpression(parent, lStream);
-            }
-            return ifPart;
+
+            return null;
         }
 
-        private void evalIfTail(If ifStatement, CodeBlock parent, TokenStream lStream) {
-            while (lStream.IsNext(ELSE, TokenType.Identifier)) {
-                if (lStream.IsNext(IF, TokenType.Identifier)) {
-                    ifStatement.ElseIfList.Add(evalConditionalPart(parent, lStream));
-                }
-                else {
-                    ifStatement.ElsePart = evalBlockOrStatement(parent, lStream);
-
-                    // Stopping
-                    return;
-                }
-            }
-            lStream.PushBack();
+        IExpression parseElse(CodeBlock parent, TokenStream stream) {
+            if (stream.Is(BLOCK_O))
+                return parseBlock(parent, stream);
+            return parseExpression(stream);
         }
 
-        private void evalFor(CodeBlock parent, TokenStream lStream) {
+        private void parseFor(CodeBlock parent, TokenStream lStream) {
             For forStatement = new For(parent);
             var position = lStream.SourcePosition;
 
@@ -700,11 +722,14 @@ namespace Compiler
                 lStream.PushBack(); // Doing rollback because that symbol might be a start of expression
             }
 
-            evalStatement(forStatement.Scope, lStream.Pass());
+            // for (<init>; <condition>; <increment>) <body>
+
+            // <init>;
+            var init = evalLocalVarDeclaration(forStatement.Scope, lStream.Pass());
             var condition = evalExpression(forStatement.Scope, lStream.Pass());
 
-            if (condition.ExpressionRoot.Type.Type != DataTypes.Bool)
-                InfoProvider.AddError("Condition in `for` clause should have boolean type, but it does not", ExceptionType.IllegalType, position);
+            //if (condition.ExpressionRoot.Type.Type != DataTypes.Bool)
+            //    InfoProvider.AddError("Condition in `for` clause should have boolean type, but it does not", ExceptionType.IllegalType, position);
 
             forStatement.Condition = condition;
             forStatement.Iteration = evalExpression(forStatement.Scope, lStream.Pass(), ParsingPolicy.Both);
@@ -716,7 +741,7 @@ namespace Compiler
             parent.Expressions.Add(forStatement);
         }
 
-        private void evalWhile(CodeBlock parent, TokenStream lStream) {
+        private void parseWhile(CodeBlock parent, TokenStream lStream) {
             While whileStatement = new While(parent);
             var position = lStream.SourcePosition;
 
@@ -742,13 +767,13 @@ namespace Compiler
             parent.Expressions.Add(whileStatement);
         }
 
-        private void evalDoWhile(CodeBlock parent, TokenStream lStream) {
+        private void ParseDoWhile(CodeBlock parent, TokenStream lStream) {
             DoWhile whileStatement = new DoWhile(parent);
             var position = lStream.SourcePosition;
 
             lStream.CheckNext(BLOCK_O, TokenType.Delimiter, ExceptionType.Brace);
 
-            whileStatement.Body = evalBlock(parent, lStream);
+            whileStatement.Body = parseBlock(parent, lStream);
 
             lStream.CheckNext(WHILE, TokenType.Identifier, ExceptionType.KeywordExpected);
 
@@ -774,12 +799,12 @@ namespace Compiler
             //    whileStatement.ElsePart = evalBlockOrStatement(parent, lStream);
         }
 
-        private void evalBreak(CodeBlock parent, TokenStream lStream) {
+        private void parseBreak(CodeBlock parent, TokenStream lStream) {
             lStream.CheckNext(SEMICOLON, TokenType.Semicolon, ExceptionType.Brace);
             parent.Expressions.Add(new Break());
         }
 
-        private void evalContinue(CodeBlock parent, TokenStream lStream) {
+        private void parseContinue(CodeBlock parent, TokenStream lStream) {
             lStream.CheckNext(SEMICOLON, TokenType.Semicolon, ExceptionType.Brace);
             parent.Expressions.Add(new Continue());
         }
@@ -795,7 +820,7 @@ namespace Compiler
             if (!retType.Equals(expr.ExpressionRoot.Type)) {
                 var result = tryCreateImplicitCast(expr.ExpressionRoot, retType);
                 if (result == null)
-                    InfoProvider.AddFatal($"Can't cast return type {expr.ExpressionRoot.Type.ToString()} to method's type {retType.ToString()}",
+                    InfoProvider.AddFatal($"Can't cast return type {expr.ExpressionRoot.Type} to method's type {retType}",
                                           ExceptionType.IllegalType, position);
                 expr.ExpressionRoot = result;
             }
@@ -804,25 +829,43 @@ namespace Compiler
             parent.Expressions.Add(retStatement);
         }
 
-        public void evalStatement(CodeBlock parent, TokenStream lStream) {
-            Variable localVar = null;
-            if (isRegisteredType(lStream.Current)) {
-                localVar = evalLocalVarDeclaration(parent, lStream);
-                parent.AddLocal(localVar);
+        public void parseDeclaration(CodeBlock parent, TokenStream stream) {
+            if (!stream.Current.IsOneOf(VAR, VAL))
+                InfoProvider.AddError("`var` or `val` expected in local variable declaration", ExceptionType.UnexpectedToken, stream.Current.Position);
+            
+            Variable localVar = new Variable()
+            {
+                IsConst = stream.Is(VAL)
+            };
+            
+            Expression initExpression = null;
 
-                if (lStream.IsNext(SEMICOLON, TokenType.Semicolon))
-                    return;
-                if (!lStream.Is(ASSIGN, TokenType.Operator))
-                    InfoProvider.AddError("Assignment operator expected after variable declaration", ExceptionType.AssignmentExpected, lStream.SourcePosition);
-                lStream.PushBack();
+            if (!stream.Next().IsIdentifier())
+                InfoProvider.AddError("Identifier expected in variable declaration", ExceptionType.IdentifierExpected, stream.Current.Position);
+
+            localVar.Name = stream.Current;
+            
+            if (stream.IsNext(COLON)) {
+                stream.Next();
+                localVar.Type = parseType(stream);
             }
 
-            var expr = evalExpression(parent, lStream);
+            if (stream.Current.IsOp(OperationType.Assign)) {
+                stream.Next();
+                initExpression = parseExpression(stream);
+            }
+
+            parent.Expressions.Add(new VariableDeclaration(localVar, initExpression));
+        }
+
+        public void parseStatement(CodeBlock parent, TokenStream stream) {
+            var expr = evalExpression(parent, stream);
             parent.Expressions.Add(expr);
         }
 
         private Expression evalExpression(CodeBlock parent, TokenStream lStream, ParsingPolicy parsingPolicy = ParsingPolicy.SyncTokens) {
-            var pos = lStream.SourcePosition;
+            return parseExpression(lStream);
+            /*var pos = lStream.SourcePosition;
             var expr = buildPostfixForm(lStream, parsingPolicy);
 
             if (expr.Count == 0)
@@ -836,7 +879,7 @@ namespace Compiler
             assignTypes(rootNode, parent);
 
             var result = new Expression(rootNode, pos);
-            return result;
+            return result;*/
         }
 
         private Variable evalLocalVarDeclaration(CodeBlock parent, TokenStream lStream) {
@@ -878,6 +921,285 @@ namespace Compiler
             }
         }
 
+        public Expression parseExpression(TokenStream stream) {
+            Expression expression = new Expression(parseAssignment(stream));
+            stream.Next();
+            return expression;
+        }
+
+        public IExpressionNode parseAssignment(TokenStream stream) {
+            var childOp = parseOr(stream);
+
+            BinaryOperation op = null;
+            if (stream.Current.IsOneOf(TokenType.Operator, ASSIGN, ADD_ASSIGN, SUB_ASSIGN, MUL_ASSIGN, DIV_ASSIGN,
+                MOD_ASSIGN, AND_ASSIGN, OR_ASSIGN, XOR_ASSIGN, SHL_ASSIGN, SHR_ASSIGN)) {
+                
+                op = Operation.From(stream.Current) as BinaryOperation;
+                stream.Next();
+
+                op.Left = childOp;
+                op.Right = parseAssignment(stream);
+            }            
+
+            return op ?? childOp;
+        }
+
+        public IExpressionNode parseBinaryOperation(TokenStream stream, Func<TokenStream, IExpressionNode> nextOperation, params string[] expectedOperators) {
+            var childOp = nextOperation(stream);
+
+            BinaryOperation op = null;
+            while (stream.Current.IsOneOf(TokenType.Operator, expectedOperators)) {
+                if (op != null) {
+                    childOp = op;
+                }
+
+                op = Operation.From(stream.Current) as BinaryOperation;
+                stream.Next();
+
+                op.Left = childOp;
+                op.Right = nextOperation(stream);
+            }            
+
+            return op ?? childOp;
+        }
+
+        public IExpressionNode parseOr(TokenStream stream) => parseBinaryOperation(stream, parseAnd, OR);
+
+        public IExpressionNode parseAnd(TokenStream stream) => parseBinaryOperation(stream, parseBitOr, AND);
+
+        public IExpressionNode parseBitOr(TokenStream stream) => parseBinaryOperation(stream, parseBitXor, BIT_OR);
+
+        public IExpressionNode parseBitXor(TokenStream stream) => parseBinaryOperation(stream, parseBitAnd, XOR);
+
+        public IExpressionNode parseBitAnd(TokenStream stream) => parseBinaryOperation(stream, parseEquality, BIT_AND);
+
+        public IExpressionNode parseEquality(TokenStream stream) => parseBinaryOperation(stream, parseComparison, EQUALS, NOT_EQUALS);
+
+        public IExpressionNode parseComparison(TokenStream stream) => parseBinaryOperation(stream, parseShift, LESS, LESS_EQ, GREATER, GREATER_EQ);
+
+        public IExpressionNode parseShift(TokenStream stream) => parseBinaryOperation(stream, parseAddSub, SHL, SHR);
+
+        public IExpressionNode parseAddSub(TokenStream stream) => parseBinaryOperation(stream, parseMulDivMod, ADD, SUB);
+
+        public IExpressionNode parseMulDivMod(TokenStream stream) => parseBinaryOperation(stream, parseUnary, MUL, DIV, MOD);
+        public IExpressionNode parseUnary(TokenStream stream) {
+            UnaryOperation op = null, rootOp = null;
+
+            while (stream.Current.IsOneOf(TokenType.Operator, NOT, INV, PLUS, MINUS, PRE_INC, PRE_DEC /*, CAST*/)) {
+                if (op != null) {
+                    var newOp = Operation.From(stream.Current, true) as UnaryOperation;
+                    op.Left = newOp;
+                    op = newOp;
+                }
+                else {
+                    rootOp = op = Operation.From(stream.Current, true) as UnaryOperation;
+                }
+                stream.Next();
+            }
+
+            if(rootOp != null) {
+                op.Left = parseCast(stream);
+                return rootOp;
+            }
+
+            return parseCast(stream);
+        }
+
+        public IExpressionNode parseCast(TokenStream stream) {
+            var childOp = parsePrimary(stream);
+
+            BinaryOperation op = null;
+            while (stream.Current.IsOneOf(TokenType.Identifier, AS)) {
+                if (op != null) {
+                    childOp = op;
+                }
+                
+                op = Operation.From(stream.Current) as BinaryOperation;
+                stream.Next();
+
+                op.Left = childOp;
+                op.Right = new TypeNode(parseType(stream));
+            }
+
+            return op ?? childOp;
+        }
+
+        public TypeInfo parseType(TokenStream stream) {
+            var typeInfoBuilder = new TypeInfoBuilder();
+
+            typeInfoBuilder.AddClassPath(stream.GetIdentifierToken());
+
+            while (stream.IsNext(MEMBER)) {
+                typeInfoBuilder.AddClassPath(stream.GetIdentifierTokenNext());
+            }
+
+            if (stream.Is(INDEXER_O)) {
+                stream.CheckNext(INDEXER_C, TokenType.Delimiter, ExceptionType.Brace);
+                typeInfoBuilder.AddDimension();
+
+                while (stream.IsNext(INDEXER_O)) {
+                    stream.CheckNext(INDEXER_C, TokenType.Delimiter, ExceptionType.Brace);
+                    typeInfoBuilder.AddDimension();
+                }
+            }
+
+            return typeInfoBuilder.Build();
+        }
+
+        public IExpressionNode parsePrimary(TokenStream stream) {
+            Operation op = null;
+
+            IExpressionNode childOp = null;
+            if (stream.Is(NEW)) {
+                var newOp = Operation.From(stream.Current) as UnaryOperation;
+
+                stream.Next();
+                // TODO: Cover arrays and nested types
+                var typeName = parseIdentifierOrConstant(stream);
+                var indexerOrCall = parseIndexerOrCall(stream, typeName) as Operation;
+
+                if (indexerOrCall == null) {
+                    InfoProvider.AddError("Constructor call or indexer expression expected after `new` operator", ExceptionType.UnexpectedOperation, stream.SourcePosition);
+                }
+
+                newOp.Left = indexerOrCall;
+
+                op = newOp;
+            }
+            else {
+                childOp = parseIdentifierOrExpression(stream);
+            }
+
+            while (stream.Current.IsOneOf(PAR_O, INDEXER_O, MEMBER, POST_INC, POST_DEC)) {
+                if (op != null) {
+                    childOp = op;
+                }
+
+                if (parseIndexerOrCall(stream, childOp) is Operation indexerOrCall)
+                {
+                    op = indexerOrCall;
+                    continue;
+                }
+
+                switch (stream.Current.ToString()) {
+                    case INDEXER_O:
+                    {
+                        var indexer = Operation.From(stream.Current) as BinaryOperation;
+                        indexer.Left = childOp;
+
+                        stream.Next();
+                        indexer.Right = parseAssignment(stream);
+                        stream.Check(INDEXER_C, TokenType.Delimiter, ExceptionType.MissingParenthesis);
+                        stream.Next();
+
+                        op = indexer;
+                        break;
+                    }
+                    case PAR_O:
+                    {
+                        var funcCall = Operation.From(stream.Current) as FunctionCallOperator;
+                        funcCall.Callee = childOp;
+
+                        stream.Next();
+                        while (!stream.Eof && !stream.Is(PAR_C)) {
+                            funcCall.AddParamNode(parseAssignment(stream));
+                            stream.Next();
+                            if (!stream.Current.IsOneOf(COMMA, PAR_C)) {
+                                InfoProvider.AddError("`,` or `)` expected in function call", ExceptionType.IllegalToken, stream.SourcePosition);
+                            }
+                        }
+                        stream.Check(PAR_C, TokenType.Delimiter, ExceptionType.MissingParenthesis);
+                        stream.Next();
+
+                        op = funcCall;
+                        break;
+                    }
+                    case MEMBER:
+                    {
+                        var memberAccess = Operation.From(stream.Current) as BinaryOperation;
+                        stream.Next();
+
+                        memberAccess.Left = childOp;
+                        memberAccess.Right = parseIdentifierOrConstant(stream);
+
+                        op = memberAccess;
+                        break;
+                    }
+                    case POST_INC:
+                    case POST_DEC:
+                    {
+                        var unary = Operation.From(stream.Current) as UnaryOperation;
+                        stream.Next();
+
+                        unary.Left = childOp;
+
+                        op = unary;
+                        break;
+                    }
+                    // TODO: Parse other ops
+                }
+            }
+            return op ?? childOp;
+        }
+
+        public IExpressionNode parseIndexerOrCall(TokenStream stream, IExpressionNode childNode) {
+            Operation node = null;
+            if (stream.Is(INDEXER_O))
+            {
+                var indexer = Operation.From(stream.Current) as BinaryOperation;
+                indexer.Left = childNode;
+
+                stream.Next();
+                indexer.Right = parseAssignment(stream);
+                stream.Check(INDEXER_C, TokenType.Delimiter, ExceptionType.MissingParenthesis);
+                stream.Next();
+
+                node = indexer;
+            }
+            else if (stream.Is(PAR_O))
+            {
+                var funcCall = Operation.From(stream.Current) as FunctionCallOperator;
+                funcCall.Callee = childNode;
+
+                stream.Next();
+                while (!stream.Eof && !stream.Is(PAR_C)) {
+                    funcCall.AddParamNode(parseAssignment(stream));
+                    stream.Next();
+                    if (!stream.Current.IsOneOf(COMMA, PAR_C)) {
+                        InfoProvider.AddError("`,` or `)` expected in function call", ExceptionType.IllegalToken, stream.SourcePosition);
+                    }
+                }
+                stream.Check(PAR_C, TokenType.Delimiter, ExceptionType.MissingParenthesis);
+                stream.Next();
+
+                node = funcCall;
+            }
+            return node;
+        }
+
+        public IExpressionNode parseIdentifierOrExpression(TokenStream stream) {
+            if (stream.Is(PAR_O)) {
+                stream.Next();
+                var childExpr = parseAssignment(stream);
+                stream.Check(PAR_C, TokenType.Delimiter, ExceptionType.MissingParenthesis);
+                stream.Next();
+                return childExpr;
+            }
+
+            return parseIdentifierOrConstant(stream);
+        }
+
+        public IExpressionNode parseIdentifierOrConstant(TokenStream stream) {
+            var token = stream.Current;
+            if (token.IsIdentifier() || token.IsConstant()) {
+                stream.Next();
+                return new Terminal(token);
+            }
+
+            InfoProvider.AddError("Identifier or constant expected", ExceptionType.UnexpectedToken, stream.SourcePosition);
+            return new Terminal(Token.Empty);
+        }
+        /*
         public List<Token> buildPostfixForm(TokenStream stream, ParsingPolicy parsingPolicy = ParsingPolicy.SyncTokens, List<Token> syncTokens = null) {
             // TODO: Andrew Senko: Add unary +/- support
 
@@ -1209,10 +1531,10 @@ namespace Compiler
                             child.Token.ConstType = (ConstantType)parameter.Type.Type;
                         }
                         else {
-                            Node converter = new Node(new Token { Type = TokenType.Operator, Operation = Operation.Cast, Position = node.Children[i].Token.Position });
-                            converter.Type = parameter.Type;
-                            converter.Left = child;
-                            node.Children[i] = converter;
+                            //Node converter = new Node(new Token { Type = TokenType.Operator, Operation = Operation.Cast, Position = node.Children[i].Token.Position });
+                            //converter.Type = parameter.Type;
+                            //converter.Left = child;
+                            //node.Children[i] = converter;
                         }
                     }
                 }
@@ -1249,7 +1571,7 @@ namespace Compiler
                         else {
                             Node converter = new Node(new Token {
                                 Type = TokenType.Operator,
-                                Operation = Operation.Cast,
+                                //Operation = Operation.Cast,
                                 Position = constructorNode.Children[i].Token.Position
                             });
                             converter.Type = parameter.Type;
@@ -1488,7 +1810,7 @@ namespace Compiler
 
             operationNode.Type = result;
         }
-
+        */
         private void performCast(Node operationNode) {
             var left = operationNode.Left;
             var right = operationNode.Right;
@@ -1536,7 +1858,7 @@ namespace Compiler
         /// </summary>
         /// <returns></returns>
         /// <param name="argument">Typed syntax tree or sub-tree</param>
-        public static Token FoldConstants(Node argument) {
+        /*public static Token FoldConstants(Node argument) {
             // TODO: Finish
             if (!argument.IsConst)
                 InfoProvider.AddFatal("Trying to fold non-constant node", ExceptionType.InternalError, argument.Token.Position);
@@ -2273,16 +2595,17 @@ namespace Compiler
                     break;
             }
             return (type, result);
-        }
+        }*/
 
         private Node createCastingNode(Node from, Node to) {
             return createCastingNode(from, to.Type);
         }
 
         private Node createCastingNode(Node from, IType to) {
-            var node = new Node(new Token { Type = TokenType.Operator, Operation = Operation.Cast, Position = from.Token.Position });
-            node.Type = to;
-            return node;
+            //var node = new Node(new Token { Type = TokenType.Operator, Operation = Operation.Cast, Position = from.Token.Position });
+            //node.Type = to;
+            //return node;
+            return null;
         }
 
         private Node tryCreateImplicitCast(Node node, IType toType) {
@@ -2297,14 +2620,14 @@ namespace Compiler
                 Console.WriteLine("Class `{0}`", clazz.Name);
                 Console.WriteLine("\tFields:");
                 foreach (var field in clazz.SymbolTable.Fields)
-                    Console.WriteLine("\t\t{0}, {1} `{2}` of type `{3}`", field.Modifiers, field.Scope, field.Name, field.Type.ToString());
+                    Console.WriteLine("\t\t{0}, {1} `{2}` of type `{3}`", field.Modifiers, field.AccessModifier, field.Name, field.Type.ToString());
                 Console.WriteLine("\tProperties:");
                 foreach (var prop in clazz.SymbolTable.Properties)
-                    Console.WriteLine("\t\t{0}, {1}, `{2}` of type `{3}`", prop.Modifiers, prop.Scope, prop.Name, prop.Type.ToString());
+                    Console.WriteLine("\t\t{0}, {1}, `{2}` of type `{3}`", prop.Modifiers, prop.AccessModifier, prop.Name, prop.Type.ToString());
                 Console.WriteLine("\tMethods:");
                 foreach (var method in clazz.SymbolTable.Methods)
                     Console.WriteLine("\t\t{0}, {1} `{2}` of type `{3}` with params `{4}`",
-                                      method.Modifiers, method.Scope, method.Name, method.Type, method.Parameters.ToString());
+                                      method.Modifiers, method.AccessModifier, method.Name, method.Type, method.Parameters.ToString());
             }
             InfoProvider.Print();
         }
@@ -2326,7 +2649,7 @@ namespace Compiler
         /// <returns><c>true</c>, if implicit cast is acceptable, <c>false</c> otherwise.</returns>
         /// <param name="fromType">Source type (from what we cast)</param>
         /// <param name="toType">Target type (to what we cast)</param>
-        public static bool CanCast(IType fromType, IType toType) {
+        public static bool CanCastType(IType fromType, IType toType) {
             if (fromType is ClassType fromClass && toType is ClassType toClass)
                 return fromClass.DerivatesFrom(toClass);
             if (fromType is PlainType fromPlain && toType is PlainType toPlain)

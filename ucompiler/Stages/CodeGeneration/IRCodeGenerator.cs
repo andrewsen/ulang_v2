@@ -12,9 +12,9 @@ namespace Compiler
 
     public class NamedOperand : IOperand
     {
-        public readonly INamedDataElement element;
+        public readonly INamedEntity element;
 
-        public NamedOperand(INamedDataElement val) {
+        public NamedOperand(INamedEntity val) {
             element = val;
         }
 
@@ -106,7 +106,7 @@ namespace Compiler
                     case Continue c:
                         compileContinue();
                         break;
-                    case If ifExpr:
+                    case IfBlock ifExpr:
                         compileIf(ifExpr);
                         break;
                     case While whileExpr:
@@ -141,7 +141,7 @@ namespace Compiler
             _method.IntermediateCode.Add(new CodeEntry(OpCodes.JMP, continues.Peek()));
         }
 
-        private void compileIf(If ifExpr) {
+        private void compileIf(IfBlock ifExpr) {
             var ifs = ifExpr.Conditions;
 
             var outLabel = new Label();
@@ -247,16 +247,16 @@ namespace Compiler
                 compileNode(node.Right);
                 compileNode(node.Left);
             }
-            else if (node.Token.Operation.Association == Association.Right || node.Token.IsOp(OperationType.FunctionCall)) {
-                foreach (var child in node.Children)
-                    compileNode(child);
-            }
+            //else if (node.Token.Operation.Association == Association.Right || node.Token.IsOp(OperationType.FunctionCall)) {
+            //    foreach (var child in node.Children)
+            //        compileNode(child);
+            //}
             else {
                 for (int i = node.Children.Count - 1; i >= 0; --i)
                     compileNode(node.Children[i]);
             }
 
-            switch (node.Token.Operation.Type) {
+            /*switch (node.Token.Operation.Type) {
                 case OperationType.PreInc:
                     _method.IntermediateCode.Add(new CodeEntry(OpCodes.INC));
                     break;
@@ -359,7 +359,7 @@ namespace Compiler
                     break;
                 case OperationType.MemberAccess:
                     break;
-            }
+            }*/
         }
 
         private CodeEntry castToOp(IType type) {

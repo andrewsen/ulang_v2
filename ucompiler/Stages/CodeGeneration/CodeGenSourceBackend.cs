@@ -14,7 +14,7 @@ namespace Compiler
         private CompilerConfig config;
         //private FileStream outputWriter;
 
-        private ClassType currentClass;
+        private ClassEntity currentClass;
         private Method currentMethod;
 
         private List<CodeEntry> code;
@@ -56,7 +56,7 @@ namespace Compiler
             return new string(' ', offset) + entry.ToString();
         }
 
-        private void compileClass(ClassType clazz) {
+        private void compileClass(ClassEntity clazz) {
             var scope = clazz.Scope.ToString().ToLower();
             string classDecl = $".{scope} {clazz.Name} {{\n";
             write(classDecl);
@@ -70,13 +70,13 @@ namespace Compiler
 
         }
 
-        private void compileFields(ClassType clazz) {
+        private void compileFields(ClassEntity clazz) {
             write(".fields\n", 4);
 
             var fields = clazz.SymbolTable.Fields;
             for (int i = 0; i < fields.Count; ++i) {
                 var fld = fields[i];
-                var scope = fld.Scope.ToString().ToLower();
+                var scope = fld.AccessModifier.ToString().ToLower();
                 var modifiers = fld.Modifiers.ToString().ToLower();
 
                 string line = $"{i} : {fld.Type.ToString()} -> {fld.Name} {modifiers} .{scope}";
@@ -86,11 +86,11 @@ namespace Compiler
             write(".end-fields\n\n", 4);
         }
 
-        private void compileMethods(ClassType clazz) {
+        private void compileMethods(ClassEntity clazz) {
             var methods = clazz.SymbolTable.Methods;
             for (int i = 0; i < methods.Count; ++i) {
                 var method = methods[i];
-                var scope = method.Scope.ToString().ToLower();
+                var scope = method.AccessModifier.ToString().ToLower();
                 var modifiers = method.Modifiers.ToString().ToLower();
 
                 string line = $".{scope} {modifiers} {method.Type} {method.Name} ({method.Parameters.ToString()})";
@@ -149,7 +149,7 @@ namespace Compiler
                     case Continue c:
                         compileContinue();
                         break;
-                    case If ifExpr:
+                    case IfBlock ifExpr:
                         compileIf(ifExpr);
                         break;
                     case While whileExpr:
@@ -184,7 +184,7 @@ namespace Compiler
             code.Add(new CodeEntry(OpCodes.JMP, continues.Peek()));
         }
 
-        private void compileIf(If ifExpr) {
+        private void compileIf(IfBlock ifExpr) {
             var ifs = ifExpr.Conditions;
 
             var outLabel = new Label();
@@ -274,7 +274,7 @@ namespace Compiler
                 code.Add(new CodeEntry(OpCodes.NOP));
             }
             else if (node.Token.IsOp()) {
-                compileOp(node);
+                //compileOp(node);
             }
             else if (!(node.Token is TypedToken)) {
                 if (node.RelatedNamedData != null)
@@ -284,7 +284,7 @@ namespace Compiler
             }
         }
 
-        private void compileOp(Node node) {
+        /*private void compileOp(Node node) {
             // TODO: Rewrite
             if (node.Token.IsOp(OperationType.Assign)) {
                 compileNode(node.Right);
@@ -400,7 +400,7 @@ namespace Compiler
                 case OperationType.MemberAccess:
                     break;
             }
-        }
+        }*/
 
         private CodeEntry castToOp(IType type) {
             OpCodes castOp;

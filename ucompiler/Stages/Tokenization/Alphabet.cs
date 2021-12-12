@@ -1,11 +1,12 @@
 // Do not print
 using System;
 
-namespace Compiler
+namespace Compiler.Stages.Tokenization
 {
     public static class Alphabet
     {
         public const string VAR = "var";
+        public const string VAL = "val";
         public const string IF = "if";
         public const string ELSE = "else";
         public const string FOR = "for";
@@ -30,6 +31,9 @@ namespace Compiler
         public const string THIS = "this";
         public const string IS = "is";
         public const string AS = "as";
+        public const string TRUE = "true";
+        public const string FALSE = "false";
+        public const string NULL = "null";
         public const string ATTR = "@";
         public const string IMPL_IDENTIFIER = "#";
         public const string PAR_O = "(";
@@ -47,9 +51,49 @@ namespace Compiler
         public const string SETTER_DECL = "<-";
         public const string LAMBDA = "=>";
         public const string ASSIGN = "=";
+        public const string ADD_ASSIGN = "+=";
+        public const string SUB_ASSIGN = "-=";
+        public const string MUL_ASSIGN = "*=";
+        public const string DIV_ASSIGN = "/=";
+        public const string MOD_ASSIGN = "%=";
+        public const string AND_ASSIGN = "&=";
+        public const string OR_ASSIGN = "|=";
+        public const string XOR_ASSIGN = "^=";
+        public const string SHL_ASSIGN = "<<=";
+        public const string SHR_ASSIGN = ">>=";
+        public const string PLUS = "+";
+        public const string MINUS = "-";
+        public const string NOT = "!";
+        public const string INV = "~";
+        public const string ADD = "+";
+        public const string SUB = "-";
+        public const string MUL = "*";
+        public const string DIV = "/";
+        public const string MOD = "%";
+        public const string AND = "&&";
+        public const string OR = "||";
+        public const string BIT_AND = "&";
+        public const string BIT_OR = "|";
+        public const string XOR = "^";
+        public const string SHL = "<<";
+        public const string SHR = ">>";
+        public const string EQUALS = "==";
+        public const string NOT_EQUALS = "!=";
+        public const string LESS = "<";
+        public const string LESS_EQ = "<=";
+        public const string GREATER = ">";
+        public const string GREATER_EQ = ">=";
+        public const string INC = "++";
+        public const string DEC = "--";
+        public const string PRE_INC = INC;
+        public const string PRE_DEC = DEC;
+        public const string POST_INC = INC;
+        public const string POST_DEC = DEC;
+        public const string COLON = ":";
 
         public const char BLOCK_CHAR_O = '{';
         public const char BLOCK_CHAR_C = '}';
+
 
     }
 }
