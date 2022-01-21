@@ -1,8 +1,7 @@
 using System.Collections.Generic;
-using Compiler;
 using Compiler.Stages.Tokenization;
 
-namespace Compiler.Stages.Parsing
+namespace Compiler.Stages.Parsing.Entities
 {
     public class FileNode
     {

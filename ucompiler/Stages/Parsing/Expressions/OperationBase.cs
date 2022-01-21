@@ -4,7 +4,7 @@ using Compiler.Stages.Tokenization;
 
 namespace Compiler.Stages.Parsing.Expressions
 {
-    public abstract class Operation : IExpressionNode {
+    public abstract class OperationBase : IExpressionNode {
 
         public abstract int ChildCount { get; }
 
@@ -18,12 +18,12 @@ namespace Compiler.Stages.Parsing.Expressions
             protected set;
         }
 
-        public Operation(OperationType type) {
+        public OperationBase(OperationType type) {
             OperationType = type;
         }
 
-        public static Operation From(Token token, bool isUnaryOrPrefix = false) {
-            Operation operation = token.ToString() switch {
+        public static OperationBase From(Token token, bool isUnaryOrPrefix = false) {
+            OperationBase operation = token.ToString() switch {
                 "new" => new UnaryOperation(OperationType.New),
                 "." => new BinaryOperation(OperationType.MemberAccess),
                 "+" when isUnaryOrPrefix => new UnaryOperation(OperationType.UnaryPlus),
@@ -35,7 +35,7 @@ namespace Compiler.Stages.Parsing.Expressions
                 "%" => new BinaryOperation(OperationType.Mod),
                 "|" => new BinaryOperation(OperationType.BinOr),
                 "&" => new BinaryOperation(OperationType.BinAnd),
-                "(" => new FunctionCallOperator(),
+                "(" => new FunctionCallOperation(),
                 "!" => new UnaryOperation(OperationType.Not),
                 "~" => new UnaryOperation(OperationType.Inv),
                 "^" => new BinaryOperation(OperationType.Xor),

@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using Compiler.Logger;
 using Compiler.Stages.Tokenization;
-using Compiler.Stages.Parsing.Expressions;
 using static Compiler.Stages.Tokenization.Alphabet;
 using Compiler;
 using Compiler.Stages.Parsing;
-using System.Net.Http.Headers;
+using Compiler.Stages.Parsing.Entities;
+using Compiler.Stages.Parsing.Expressions;
+using Compiler.Stages.Parsing.Types;
+using Compiler.Stages.Parsing.Statements;
 
 namespace ucompiler.Stages.Parsing
 {
@@ -15,8 +17,6 @@ namespace ucompiler.Stages.Parsing
     {
         private readonly SourceHolder sourceHolder;
         private readonly CompilerConfig compilerConfig;
-        private readonly TypeTable typeTable = new();
-        private readonly ClassList classList = new();
 
         public Parser(CompilerConfig config, SourceHolder holder)
         {
@@ -50,12 +50,13 @@ namespace ucompiler.Stages.Parsing
                         //ParseAttribute(tokenStream);
                         break;
                     case IMPORT:
-                        ParseImport(tokenStream);
+                        InfoProvider.AddFatal("Imports are not supported now", ExceptionType.UnexpectedToken, tokenStream.Current.Position);
+                        ParseImport(tokenStream.Skip());
                         break;
                     case PUBLIC:
                     case PRIVATE:
                     case CLASS:
-                        ParseClass(tokenStream, AccessModifier.Private);
+                        fileNode.Children.Add(ParseClass(tokenStream.Skip(), AccessModifier.Private));
                         break;
                     default:
                         break;
@@ -72,81 +73,80 @@ namespace ucompiler.Stages.Parsing
 
         private ClassEntity ParseClass(ITokenStream stream, AccessModifier classScope)
         {
-            Token className = stream.GetIdentifierNext();
+            Token className = stream.GetIdentifier();
 
-            ClassEntity classEntity = SearchComplexType(className);
+            //ClassEntity classEntity = SearchComplexType(className);
 
-            if (classEntity is null)
-            {
-                classEntity = new ClassEntity(className)
+            //if (classEntity is null)
+            //{
+                ClassEntity classEntity = new(className)
                 {
                     IsDefined = true,
                     DeclarationPosition = stream.Current.Position,
                     Scope = classScope,
                     //AttributeList = boundAttributeList
                 };
-            }
-            else if (classEntity.IsDefined)
-            {
-                InfoProvider.AddError($"Class with name `{className}` already defined here `{classEntity.DeclarationPosition}`",
-                                      ExceptionType.ClassRedefinition, stream.Current.Position);
-            }
-            else
-            {
-                classEntity.IsDefined = true;
-            }
+            //}
+            //else if (classEntity.IsDefined)
+            //{
+            //    InfoProvider.AddError($"Class with name `{className}` already defined here `{classEntity.DeclarationPosition}`",
+            //                          ExceptionType.ClassRedefinition, stream.Current.Position);
+            //}
+            //else
+            //{
+            //    classEntity.IsDefined = true;
+            //}
 
             //boundAttributeList.Clear();
 
             // TODO: Inheritance here
 
-            ParseClassBody(stream, classEntity);
+            ParseClassBody(stream.Skip(), classEntity);
             return classEntity;
         }
 
-        private ClassEntity SearchComplexType(string name)
-        {
-            var type = typeTable.FindComplexType(name);
+        // private ClassEntity SearchComplexType(string name)
+        // {
+        //     var type = typeTable.FindComplexType(name);
 
-            // Search in current module
-            if (type is null)
-            {
-                type = classList.FirstOrDefault(c => c.Name == name);
-                if (type is not null)
-                {
-                    typeTable.AddClass(type);
-                }
-            }
+        //     // Search in current module
+        //     if (type is null)
+        //     {
+        //         type = classList.FirstOrDefault(c => c.Name == name);
+        //         if (type is not null)
+        //         {
+        //             typeTable.AddClass(type);
+        //         }
+        //     }
 
-            // Search in external modules
-            if (type is null)
-            {
-                // TODO: Add search in external modules
-            }
+        //     // Search in external modules
+        //     if (type is null)
+        //     {
+        //         // TODO: Add search in external modules
+        //     }
 
-            return type;
-        }
+        //     return type;
+        // }
 
         private void ParseClassBody(ITokenStream stream, ClassEntity clazz)
         {
+            stream.Check(BLOCK_O, TokenType.Delimiter, ExceptionType.Brace);
+            stream.Skip();
 
-            stream.CheckNext(BLOCK_O, TokenType.Delimiter, ExceptionType.Brace);
-
-            while (!stream.LookIfNext(BLOCK_C, TokenType.Delimiter))
+            while (!stream.Is(BLOCK_C, TokenType.Delimiter))
             {
-
                 ClassMemberEntity entity = ReadClassEntity(clazz, stream);
-                Token typeName = stream.GetIdentifierNext();
+                Token typeName = stream.GetIdentifier();
 
                 stream.Skip();
 
-                IClassElement ParsedClassEntry;
+                IClassElement ParsedClassEntity;
 
                 if (stream.Is(PAR_O, TokenType.Delimiter))
                 {
                     // Ctor
                     entity.Name = typeName;
-                    ParsedClassEntry = ParseConstructor(entity, stream);
+                    ParsedClassEntity = ParseConstructor(entity, stream);
                 }
                 else
                 {
@@ -155,10 +155,10 @@ namespace ucompiler.Stages.Parsing
                     // Field or Prop or Method
                     entity.Type = ParseType(stream);
                     entity.Name = stream.Current;
-                    ParsedClassEntry = ParseFieldOrPropertyOrMethod(entity, stream);
+                    ParsedClassEntity = ParseFieldOrPropertyOrMethod(entity, stream);
                 }
 
-                clazz.AddEntity(ParsedClassEntry);
+                clazz.AddEntity(ParsedClassEntity);
             }
         }
 
@@ -204,6 +204,10 @@ namespace ucompiler.Stages.Parsing
             {
                 field.InitExpression = ParseExpression(stream.Skip());
                 // TODO: Check semicolon
+            }
+            else
+            {
+                stream.Skip();
             }
             return field;
         }
@@ -274,10 +278,10 @@ namespace ucompiler.Stages.Parsing
         private Method ParseConstructor(ClassMemberEntity entitiy, ITokenStream stream)
         {
             Constructor ctor = entitiy.Create<Constructor>();
-            ctor.SetParameters(ParseArgumentList(stream));
+            ctor.Parameters = ParseParameterList(stream);
             stream.CheckNext(BLOCK_O, TokenType.Delimiter, ExceptionType.UnexpectedToken);
 
-            ParseBlock(ctor.Scope, stream.Skip());
+            ParseBlock(ctor.Scope, stream, reuseScope: true);
 
             return ctor;
         }
@@ -286,7 +290,7 @@ namespace ucompiler.Stages.Parsing
         {
             Method method = entity.Create<Method>();
 
-            method.SetParameters(ParseArgumentList(stream));
+            method.Parameters = ParseParameterList(stream);
 
             if (stream.Next() == SHORT_FUNC_DECL)
             {
@@ -300,7 +304,7 @@ namespace ucompiler.Stages.Parsing
                 method.DeclarationForm = DeclarationForm.Full;
                 // Saving method start token (points on '{' symbol)
 
-                ParseBlock(method.Scope, stream.Skip());
+                ParseBlock(method.Scope, stream.Skip(), reuseScope: true);
             }
             else
             {
@@ -310,7 +314,7 @@ namespace ucompiler.Stages.Parsing
             return method;
         }
 
-        private static ParameterList ParseArgumentList(ITokenStream stream)
+        private static ParameterList ParseParameterList(ITokenStream stream)
         {
             ParameterList list = new();
 
@@ -320,7 +324,7 @@ namespace ucompiler.Stages.Parsing
                 TypeInfo type = ParseType(stream);
                 Token name = stream.GetIdentifier();
 
-                list.Add(new Parameter(type, name));
+                list.Add(new Parameter(stream.Current.Position, type, name));
 
                 if (!stream.Next().IsOneOf(PAR_C, COMMA))
                 {
@@ -333,24 +337,26 @@ namespace ucompiler.Stages.Parsing
 
         private static ClassMemberEntity ReadClassEntity(ClassEntity clazz, ITokenStream stream)
         {
-            ClassMemberEntity entry = new();
+            ClassMemberEntity entity = new();
 
             //ParseAttribute(gStream);
 
             //entry.AttributeList = boundAttributeList;
-            entry.AccessModifier = ReadAccessModifier(stream);
-            entry.DeclarationPosition = stream.Current.Position;
-            entry.EntityModifiers |= ReadStatic(stream) | ReadConst(stream) | ReadNative(stream) /*| readOverride()*/ ;
-            entry.Class = clazz;
+            entity.AccessModifier = ReadAccessModifier(stream);
+            entity.DeclarationPosition = stream.Current.Position;
+            entity.EntityModifiers |= ReadStatic(stream) | ReadConst(stream) | ReadNative(stream) /*| readOverride()*/ ;
+            entity.Class = clazz;
 
             //boundAttributeList.Clear();
 
-            return entry;
+            return entity;
         }
 
         private static AccessModifier ReadAccessModifier(ITokenStream stream)
         {
-            Token token = stream.Next();
+            Token token = stream.Current;
+            stream.Skip();
+
             AccessModifier modifier = AccessModifier.Private;
             switch (token.ToString())
             {
@@ -372,15 +378,12 @@ namespace ucompiler.Stages.Parsing
 
         private static ClassEntityModifiers ReadStatic(ITokenStream stream)
         {
-            Token token = stream.Next();
+            Token token = stream.Current;
             ClassEntityModifiers modifiers = ClassEntityModifiers.None;
             if (token == STATIC)
             {
+                stream.Skip();
                 modifiers |= ClassEntityModifiers.Static;
-            }
-            else
-            {
-                stream.PushBack();
             }
 
             return modifiers;
@@ -388,15 +391,12 @@ namespace ucompiler.Stages.Parsing
 
         private static ClassEntityModifiers ReadConst(ITokenStream stream)
         {
-            Token token = stream.Next();
+            Token token = stream.Current;
             ClassEntityModifiers modifiers = ClassEntityModifiers.None;
             if (token == CONST)
             {
+                stream.Skip();
                 modifiers |= ClassEntityModifiers.Const;
-            }
-            else
-            {
-                stream.PushBack();
             }
 
             return modifiers;
@@ -404,27 +404,25 @@ namespace ucompiler.Stages.Parsing
 
         private static ClassEntityModifiers ReadNative(ITokenStream stream)
         {
-            Token token = stream.Next();
+            Token token = stream.Current;
             ClassEntityModifiers modifiers = ClassEntityModifiers.None;
             if (token == NATIVE)
             {
+                stream.Skip();
                 modifiers |= ClassEntityModifiers.Native;
-            }
-            else
-            {
-                stream.PushBack();
             }
 
             return modifiers;
         }
 
-        private CodeBlock ParseBlock(CodeBlock parent, ITokenStream stream)
+        private CodeBlock ParseBlock(CodeBlock parent, ITokenStream stream, bool reuseScope = false)
         {
-            CodeBlock block = new(stream.Current.Position, parent);
+            CodeBlock block = reuseScope ? parent : new(stream.Current.Position, parent);
+            stream.Skip();
 
             while (!stream.IsEof)
             {
-                Token entryToken = stream.Next();
+                Token entryToken = stream.Current;
 
                 if (!(entryToken.IsIdentifier() || entryToken.IsSemicolon() || entryToken.IsOp() || entryToken.IsOneOf(TokenType.Delimiter, BLOCK_C)))
                 {
@@ -459,7 +457,7 @@ namespace ucompiler.Stages.Parsing
                         throw new InternalException("Unimplemented yet");
                     case VAR:
                     case VAL:
-                        expression = ParseDeclaration(stream);
+                        expression = ParseDeclaration(block, stream);
                         break;
                     case RETURN:
                         // TODO: Andrew Senko: Add control flow control (lol)
@@ -538,7 +536,7 @@ namespace ucompiler.Stages.Parsing
 
         private IExpression ParseElse(CodeBlock parent, ITokenStream stream)
         {
-            return stream.Is(BLOCK_O) ? ParseBlock(parent, stream) : ParseExpression(stream);
+            return ParseBlockOrStatement(parent, stream);
         }
 
         private IExpression ParseFor(CodeBlock parent, ITokenStream stream)
@@ -556,7 +554,7 @@ namespace ucompiler.Stages.Parsing
 
             // <init>;
             if (stream.Next().IsOneOf(VAR, VAL))
-                forStatement.InitExpression = ParseDeclaration(stream);
+                forStatement.InitExpression = ParseDeclaration(forStatement.Scope, stream);
             else
                 forStatement.InitExpression = ParseExpression(stream);
 
@@ -653,16 +651,16 @@ namespace ucompiler.Stages.Parsing
             return returnStatement;
         }
 
-        public IExpression ParseDeclaration(ITokenStream stream)
+        public IExpression ParseDeclaration(CodeBlock block, ITokenStream stream)
         {
             if (!stream.Current.IsOneOf(VAR, VAL))
             {
                 InfoProvider.AddError("`var` or `val` expected in local variable declaration", ExceptionType.UnexpectedToken, stream.Current.Position);
             }
 
-            Variable localVar = new()
+            Variable localVar = new(stream.Current.Position)
             {
-                IsConst = stream.Is(VAL)
+                IsConst = stream.Is(VAL),
             };
 
             Expression initExpression = null;
@@ -683,13 +681,18 @@ namespace ucompiler.Stages.Parsing
             {
                 initExpression = ParseExpression(stream.Skip());
             }
-
+            else
+            {
+                stream.Check(SEMICOLON, TokenType.Semicolon, ExceptionType.SemicolonExpected);
+                stream.Skip();
+            }
+            block.Locals.Add(localVar);
             return new VariableDeclaration(stream.Current.Position, localVar, initExpression);
         }
 
         public Expression ParseExpression(ITokenStream stream)
         {
-            Expression expression = new(ParseAssignment(stream));
+            Expression expression = new(ParseAssignment(stream), stream.Current.Position);
             stream.Skip();
             return expression;
         }
@@ -703,7 +706,7 @@ namespace ucompiler.Stages.Parsing
                 MOD_ASSIGN, AND_ASSIGN, OR_ASSIGN, XOR_ASSIGN, SHL_ASSIGN, SHR_ASSIGN))
             {
 
-                op = Operation.From(stream.Current) as BinaryOperation;
+                op = OperationBase.From(stream.Current) as BinaryOperation;
                 op.Left = childOp;
                 op.Right = ParseAssignment(stream.Skip());
             }
@@ -723,7 +726,7 @@ namespace ucompiler.Stages.Parsing
                     childOp = op;
                 }
 
-                op = Operation.From(stream.Current) as BinaryOperation;
+                op = OperationBase.From(stream.Current) as BinaryOperation;
 
                 op.Left = childOp;
                 op.Right = nextOperation(stream.Skip());
@@ -790,13 +793,13 @@ namespace ucompiler.Stages.Parsing
             {
                 if (op is not null)
                 {
-                    UnaryOperation newOp = Operation.From(stream.Current, true) as UnaryOperation;
+                    UnaryOperation newOp = OperationBase.From(stream.Current, true) as UnaryOperation;
                     op.Left = newOp;
                     op = newOp;
                 }
                 else
                 {
-                    rootOp = op = Operation.From(stream.Current, true) as UnaryOperation;
+                    rootOp = op = OperationBase.From(stream.Current, true) as UnaryOperation;
                 }
                 stream.Skip();
             }
@@ -822,7 +825,7 @@ namespace ucompiler.Stages.Parsing
                     childOp = op;
                 }
 
-                op = Operation.From(stream.Current) as BinaryOperation;
+                op = OperationBase.From(stream.Current) as BinaryOperation;
 
                 op.Left = childOp;
                 op.Right = new TypeNode(ParseType(stream.Skip()));
@@ -859,17 +862,17 @@ namespace ucompiler.Stages.Parsing
 
         public IExpressionNode ParsePrimary(ITokenStream stream)
         {
-            Operation op = null;
+            OperationBase op = null;
 
             IExpressionNode childOp = null;
             if (stream.Is(NEW))
             {
-                UnaryOperation newOp = Operation.From(stream.Current) as UnaryOperation;
+                UnaryOperation newOp = OperationBase.From(stream.Current) as UnaryOperation;
 
                 stream.Skip();
                 // TODO: Cover arrays and nested types
                 IExpressionNode typeName = ParseIdentifierOrConstant(stream);
-                Operation indexerOrCall = ParseIndexerOrCall(stream, typeName) as Operation;
+                OperationBase indexerOrCall = ParseIndexerOrCall(stream, typeName) as OperationBase;
 
                 if (indexerOrCall is null)
                 {
@@ -892,7 +895,7 @@ namespace ucompiler.Stages.Parsing
                     childOp = op;
                 }
 
-                if (ParseIndexerOrCall(stream, childOp) is Operation indexerOrCall)
+                if (ParseIndexerOrCall(stream, childOp) is OperationBase indexerOrCall)
                 {
                     op = indexerOrCall;
                     continue;
@@ -902,7 +905,7 @@ namespace ucompiler.Stages.Parsing
                 {
                     case INDEXER_O:
                         {
-                            BinaryOperation indexer = Operation.From(stream.Current) as BinaryOperation;
+                            BinaryOperation indexer = OperationBase.From(stream.Current) as BinaryOperation;
                             indexer.Left = childOp;
 
                             stream.Skip();
@@ -915,7 +918,7 @@ namespace ucompiler.Stages.Parsing
                         }
                     case PAR_O:
                         {
-                            FunctionCallOperator funcCall = Operation.From(stream.Current) as FunctionCallOperator;
+                            FunctionCallOperation funcCall = OperationBase.From(stream.Current) as FunctionCallOperation;
                             funcCall.Callee = childOp;
 
                             stream.Skip();
@@ -935,7 +938,7 @@ namespace ucompiler.Stages.Parsing
                         }
                     case MEMBER:
                         {
-                            BinaryOperation memberAccess = Operation.From(stream.Current) as BinaryOperation;
+                            BinaryOperation memberAccess = OperationBase.From(stream.Current) as BinaryOperation;
                             stream.Skip();
 
                             memberAccess.Left = childOp;
@@ -947,7 +950,7 @@ namespace ucompiler.Stages.Parsing
                     case POST_INC:
                     case POST_DEC:
                         {
-                            UnaryOperation unary = Operation.From(stream.Current) as UnaryOperation;
+                            UnaryOperation unary = OperationBase.From(stream.Current) as UnaryOperation;
                             stream.Skip();
 
                             unary.Left = childOp;
@@ -966,10 +969,10 @@ namespace ucompiler.Stages.Parsing
 
         public IExpressionNode ParseIndexerOrCall(ITokenStream stream, IExpressionNode childNode)
         {
-            Operation node = null;
+            OperationBase node = null;
             if (stream.Is(INDEXER_O))
             {
-                BinaryOperation indexer = Operation.From(stream.Current) as BinaryOperation;
+                BinaryOperation indexer = OperationBase.From(stream.Current) as BinaryOperation;
                 indexer.Left = childNode;
 
                 stream.Skip();
@@ -981,7 +984,7 @@ namespace ucompiler.Stages.Parsing
             }
             else if (stream.Is(PAR_O))
             {
-                FunctionCallOperator funcCall = Operation.From(stream.Current) as FunctionCallOperator;
+                FunctionCallOperation funcCall = OperationBase.From(stream.Current) as FunctionCallOperation;
                 funcCall.Callee = childNode;
 
                 stream.Skip();
@@ -989,7 +992,7 @@ namespace ucompiler.Stages.Parsing
                 {
                     funcCall.AddParamNode(ParseAssignment(stream));
 
-                    if (!stream.Next().IsOneOf(COMMA, PAR_C))
+                    if (!stream.Current.IsOneOf(COMMA, PAR_C))
                     {
                         InfoProvider.AddError("`,` or `)` expected in function call", ExceptionType.IllegalToken, stream.Current.Position);
                     }

@@ -62,15 +62,6 @@ namespace Compiler.Stages.Tokenization
         }
 
     }
-
-    class TypedToken : Token
-    {
-        public readonly IType BoundType;
-
-        public TypedToken(IType type) {
-            BoundType = type;
-        }
-    }
 }
 /* 
  * // [0] - program stack

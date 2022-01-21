@@ -3,7 +3,7 @@ using System.IO;
 
 namespace Compiler.Stages.Parsing.Expressions
 {
-    public class FunctionCallOperator : Operation
+    public class FunctionCallOperation : OperationBase
     {
         private readonly List<IExpressionNode> paramNodes = new();
 
@@ -13,7 +13,7 @@ namespace Compiler.Stages.Parsing.Expressions
 
         public override int ChildCount => paramNodes.Count + 1;
     
-        public FunctionCallOperator()
+        public FunctionCallOperation()
             : base(OperationType.FunctionCall)
         {
         }

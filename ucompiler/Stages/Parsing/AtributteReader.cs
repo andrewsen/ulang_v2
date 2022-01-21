@@ -22,12 +22,14 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Globalization;
+using Compiler.Stages.Tokenization;
+using Compiler.Logger;
 
-namespace Compiler
+namespace Compiler.Stages.Parsing
 {
     public struct AttributeData
     {
-        internal DataTypes Type;
+        internal DataType Type;
         internal object Value;
         internal bool IsOptional;
         internal string Key;
@@ -100,10 +102,10 @@ namespace Compiler
 
     public class AttributeReader
     {
-        private TokenStream ts;
+        private ITokenStream ts;
         private AttributeObject aobj = new AttributeObject();
 
-        internal AttributeReader(TokenStream ts) {
+        internal AttributeReader(ITokenStream ts) {
             this.ts = ts;
         }
 
@@ -118,7 +120,7 @@ namespace Compiler
 
             aobj.Name = ts.Next();
             if (!ts.Current.IsIdentifier())
-                InfoProvider.AddError("Wrong name `" + aobj.Name + "`", ExceptionType.AttributeException, ts.SourcePosition);
+                InfoProvider.AddError("Wrong name `" + aobj.Name + "`", ExceptionType.AttributeException, ts.Current.Position);
             //throw new AttributeException(aobj.Name, "Wrong name");
             if (ts.IsNext(";")) // Like "RuntimeInternal;"
                 return aobj;
@@ -127,7 +129,7 @@ namespace Compiler
                 do {
                     aobj.Name += ":" + ts.Next();
                     if (!ts.Current.IsIdentifier())
-                        InfoProvider.AddError("Wrong name `" + aobj.Name + "`", ExceptionType.AttributeException, ts.SourcePosition);
+                        InfoProvider.AddError("Wrong name `" + aobj.Name + "`", ExceptionType.AttributeException, ts.Current.Position);
                 } while (ts.IsNext(":"));
                 //_ts.PushBack();
             }
@@ -167,24 +169,24 @@ namespace Compiler
                 switch (type) {
                     case ConstantType.Bool:
                         ad.Value = bool.Parse(val);
-                        ad.Type = DataTypes.Bool;
+                        ad.Type = DataType.Bool;
                         break;
                     case ConstantType.Double:
                         ad.Value = ts.Current.GetDouble();
-                        ad.Type = DataTypes.Double;
+                        ad.Type = DataType.Double;
                         break;
                     case ConstantType.I32:
                         ad.Value = ts.Current.GetI32();
-                        ad.Type = DataTypes.I32;
+                        ad.Type = DataType.I32;
                         break;
                     case ConstantType.String:
                         var str = ts.Current.Unquoted;
                         ad.Value = str.Remove(str.LastIndexOf('"')).Replace("\\\"", "\"");
-                        ad.Type = DataTypes.String;
+                        ad.Type = DataType.String;
                         break;
                     default:
                         InfoProvider.AddError("Unsupported data type: " + type.ToString().Replace("DataTypes.", ""),
-                            ExceptionType.AttributeException, ts.SourcePosition);
+                            ExceptionType.AttributeException, ts.Current.Position);
                         break;
                 }
 
@@ -193,7 +195,7 @@ namespace Compiler
                 if (ts.IsNext(")"))
                     break;
                 else if (!ts.Is(","))
-                    InfoProvider.AddError("Unexpected character " + ts, ExceptionType.AttributeException, ts.SourcePosition);
+                    InfoProvider.AddError("Unexpected character " + ts, ExceptionType.AttributeException, ts.Current.Position);
                 ts.Next();
 
             }

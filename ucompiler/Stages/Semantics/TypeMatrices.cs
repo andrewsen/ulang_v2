@@ -6,28 +6,28 @@ namespace Compiler
     public static class TypeMatrices
     {
         // Aliases
-        private const DataTypes Char = DataTypes.Char;
-        private const DataTypes UI08 = DataTypes.UI8;
-        private const DataTypes SI08 = DataTypes.I8;
-        private const DataTypes UI16 = DataTypes.UI16;
-        private const DataTypes SI16 = DataTypes.I16;
-        private const DataTypes UI32 = DataTypes.UI32;
-        private const DataTypes SI32 = DataTypes.I32;
-        private const DataTypes UI64 = DataTypes.UI64;
-        private const DataTypes SI64 = DataTypes.I64;
-        private const DataTypes F_64 = DataTypes.Double;
-        private const DataTypes Strn = DataTypes.String;
-        private const DataTypes Null = DataTypes.Null;
-        private const DataTypes Bool = DataTypes.Bool;
-        private const DataTypes Void = DataTypes.Void;
-        private const DataTypes Objt = DataTypes.Object;
-        private const DataTypes Arry = DataTypes.Array;
-        private const DataTypes Clss = DataTypes.Class;
+        private const DataType Char = DataType.Char;
+        private const DataType UI08 = DataType.UI8;
+        private const DataType SI08 = DataType.I8;
+        private const DataType UI16 = DataType.UI16;
+        private const DataType SI16 = DataType.I16;
+        private const DataType UI32 = DataType.UI32;
+        private const DataType SI32 = DataType.I32;
+        private const DataType UI64 = DataType.UI64;
+        private const DataType SI64 = DataType.I64;
+        private const DataType F_64 = DataType.Double;
+        private const DataType Strn = DataType.String;
+        private const DataType Null = DataType.Null;
+        private const DataType Bool = DataType.Bool;
+        private const DataType Void = DataType.Void;
+        private const DataType Objt = DataType.Object;
+        private const DataType Arry = DataType.Array;
+        private const DataType Clss = DataType.Class;
 
         /// <summary>
         /// Arithmetics operations (- * /)
         /// </summary>
-        public static readonly DataTypes[,] BasicArithmeticMatrix = {
+        public static readonly DataType[,] BasicArithmeticMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
             /*Char*/ {Char, Char, Char, UI16, SI16, UI32, SI32, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null},
             /*UI08*/ {Char, UI08, UI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Null, Null, Null, Null, Null, Null, Null},
@@ -51,7 +51,7 @@ namespace Compiler
         /// <summary>
         /// Arithmetics (%) and bitwise operations (&amp; | ^)
         /// </summary>
-        public static readonly DataTypes[,] ModuloBitwiseArithmeticMatrix = {
+        public static readonly DataType[,] ModuloBitwiseArithmeticMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
             /*Char*/ {Char, Char, Char, UI16, SI16, UI32, SI32, UI64, SI64, Null, Null, Null, Null, Null, Null, Null, Null},
             /*UI08*/ {Char, UI08, UI08, UI16, SI16, UI32, SI32, UI64, SI64, Null, Null, Null, Null, Null, Null, Null, Null},
@@ -75,7 +75,7 @@ namespace Compiler
         /// <summary>
         /// Shift operations (&lt;&lt; &gt;&gt;)
         /// </summary>
-        public static readonly DataTypes[,] ShiftsArithmeticMatrix = {
+        public static readonly DataType[,] ShiftsArithmeticMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
             /*Char*/ {Char, Char, Char, UI16, SI16, UI32, SI32, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null},
             /*UI08*/ {Char, UI08, UI08, UI16, SI16, UI32, SI32, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null},
@@ -99,7 +99,7 @@ namespace Compiler
         /// <summary>
         /// Addition operations (+)
         /// </summary>
-        public static readonly DataTypes[,] AdditionArithmeticMatrix = {
+        public static readonly DataType[,] AdditionArithmeticMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
             /*Char*/ {Char, Char, Char, UI16, SI16, UI32, SI32, Null, Null, Null, Strn, Null, Null, Null, Null, Null, Null},
             /*UI08*/ {Char, UI08, UI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Null, Null, Null, Null, Null},
@@ -123,7 +123,7 @@ namespace Compiler
         /// <summary>
         /// Bitwise operations (&amp; | ^)
         /// </summary>
-        public static readonly DataTypes[,] BitwiseArithmeticMatrix = {
+        public static readonly DataType[,] BitwiseArithmeticMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
             /*Char*/ {Char, Char, Char, UI16, SI16, UI32, SI32, UI64, SI64, Null, Null, Null, Null, Null, Null, Null, Null},
             /*UI08*/ {Char, UI08, UI08, UI16, SI16, UI32, SI32, UI64, SI64, Null, Null, Null, Null, Null, Null, Null, Null},
@@ -147,7 +147,7 @@ namespace Compiler
         /// <summary>
         /// Comparison operations (&lt; &lt;= &gt;= &gt;)
         /// </summary>
-        public static readonly DataTypes[,] ComparisonMatrix = {
+        public static readonly DataType[,] ComparisonMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
             /*Char*/ {Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Null, Null, Null, Null, Null, Null, Null, Null},
             /*UI08*/ {Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Null, Null, Null, Null, Null, Null, Null},
@@ -171,7 +171,7 @@ namespace Compiler
         /// <summary>
         /// Equality operations ( != == )
         /// </summary>
-        public static readonly DataTypes[,] EqualityMatrix = {
+        public static readonly DataType[,] EqualityMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
             /*Char*/ {Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Null, Null, Null, Null, Null, Null, Null, Null},
             /*UI08*/ {Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Null, Null, Null, Null, Null, Null, Null},
@@ -195,7 +195,7 @@ namespace Compiler
         /// <summary>
         /// Logical operations (&amp;&amp; ||)
         /// </summary>
-        public static readonly DataTypes[,] LogicalMatrix = {
+        public static readonly DataType[,] LogicalMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
             /*Char*/ {Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null},
             /*UI08*/ {Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null},
@@ -219,7 +219,7 @@ namespace Compiler
         /// <summary>
         /// Member access operation (.)
         /// </summary>
-        public static readonly DataTypes[,] MemberAccessMatrix = {
+        public static readonly DataType[,] MemberAccessMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
             /*Char*/ {Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null},
             /*UI08*/ {Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null},
@@ -243,7 +243,7 @@ namespace Compiler
         /// <summary>
         /// Assignment operation (=)
         /// </summary>
-        public static readonly DataTypes[,] AssignmentMatrix = {
+        public static readonly DataType[,] AssignmentMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
             /*Char*/ {Char, Char, Char, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null},
             /*UI08*/ {Null, UI08, UI08, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null},
@@ -267,7 +267,7 @@ namespace Compiler
         /// <summary>
         /// Cast operation
         /// </summary>
-        public static readonly DataTypes[,] ImplicitCastMatrix = {
+        public static readonly DataType[,] ImplicitCastMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
             /*Char*/ {Char, Char, Char, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Null, Null, Null, Null, Null},
             /*UI08*/ {Char, UI08, UI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Null, Null, Null, Null, Null},
@@ -291,7 +291,7 @@ namespace Compiler
         /// <summary>
         /// Logical NOT operation
         /// </summary>
-        public static readonly DataTypes[] UnaryMinusVector = {
+        public static readonly DataType[] UnaryMinusVector = {
             /*Char*/ Char,
             /*UI08*/ SI16,
             /*SI08*/ SI08,
@@ -314,7 +314,7 @@ namespace Compiler
         /// <summary>
         /// Logical NOT operation
         /// </summary>
-        public static readonly DataTypes[] UnaryPlusVector = {
+        public static readonly DataType[] UnaryPlusVector = {
             /*Char*/ Char,
             /*UI08*/ UI08,
             /*SI08*/ SI08,
@@ -337,7 +337,7 @@ namespace Compiler
         /// <summary>
         /// Logical NOT operation
         /// </summary>
-        public static readonly DataTypes[] NotVector = {
+        public static readonly DataType[] NotVector = {
             /*Char*/ Null,
             /*UI08*/ Null,
             /*SI08*/ Null,
@@ -361,7 +361,7 @@ namespace Compiler
         /// <summary>
         /// Arithmetical increment, dectrement (++ --) and bitwise inversion (negation);
         /// </summary>
-        public static readonly DataTypes[] InvIncDecVector = {
+        public static readonly DataType[] InvIncDecVector = {
             /*Char*/ Char,
             /*UI08*/ UI08,
             /*SI08*/ SI08,
@@ -384,7 +384,7 @@ namespace Compiler
         /// <summary>
         /// Lookup table for binary operations
         /// </summary>
-        public static readonly Dictionary<OperationType, DataTypes[,]> OperationMatrixLUT = new Dictionary<OperationType, DataTypes[,]> {
+        public static readonly Dictionary<OperationType, DataType[,]> OperationMatrixLUT = new Dictionary<OperationType, DataType[,]> {
             {OperationType.Add, AdditionArithmeticMatrix},
             {OperationType.Sub, BasicArithmeticMatrix},
             {OperationType.Mul, BasicArithmeticMatrix},
@@ -411,7 +411,7 @@ namespace Compiler
         /// <summary>
         /// Lookup table for unary operations
         /// </summary>
-        public static readonly Dictionary<OperationType, DataTypes[]> OperationVectorLUT = new Dictionary<OperationType, DataTypes[]> {
+        public static readonly Dictionary<OperationType, DataType[]> OperationVectorLUT = new Dictionary<OperationType, DataType[]> {
             {OperationType.Inv, InvIncDecVector},
             {OperationType.PreInc, InvIncDecVector},
             {OperationType.PreDec, InvIncDecVector},

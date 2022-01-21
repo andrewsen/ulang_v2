@@ -22,7 +22,7 @@ namespace Compiler.Stages.Tokenization
         {
             var prettyPosition = $"{SourceHolder.FileName}:{LineNumber}\n"
                 + $"{Line.ToString()}\n"
-                + new string('~', LinePosition-1) + "^";
+                + new string('~', LinePosition) + "^";
             return prettyPosition;
         }
     }

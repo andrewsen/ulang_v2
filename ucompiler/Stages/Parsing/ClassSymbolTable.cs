@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Compiler.Logger;
 using Compiler.Stages.Parsing;
+using Compiler.Stages.Parsing.Entities;
 
-namespace Compiler
+namespace Compiler.Stages.Parsing
 {
     public class ClassSymbolTable
     {

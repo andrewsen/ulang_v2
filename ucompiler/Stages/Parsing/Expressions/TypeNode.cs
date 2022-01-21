@@ -1,3 +1,5 @@
+using Compiler.Stages.Parsing.Types;
+
 namespace Compiler.Stages.Parsing.Expressions
 {
     public class TypeNode : IExpressionNode

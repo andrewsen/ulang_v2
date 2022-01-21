@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Compiler.Logger;
 
 namespace Compiler
 {
@@ -9,7 +10,7 @@ namespace Compiler
         public static void Main(string[] args) {
             // a = arr[4] + (c - d * 4);
             //TokenStream stream = new TokenStream(File.ReadAllText(args[0]), args[0]);
-            Compiler compiler = new Compiler(new CompilerConfig() {
+            Compiler compiler = new(new CompilerConfig() {
                 OutInfoFile = args[1],
                 Sources = new List<string> { args[0] }
             });
@@ -19,9 +20,7 @@ namespace Compiler
                 Environment.Exit(1);
             };
 
-            TokenStream ts = new TokenStream("x = y[3][z-5]\n", "<test>");
-            ts.Next();
-            var expr = compiler.parseExpression(ts);
+            compiler.Compile();
             return;
 
             //var expr = compiler.parseExpression(new TokenStream(args[0], "<stdin>")) as Expression;

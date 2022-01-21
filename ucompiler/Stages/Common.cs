@@ -47,24 +47,10 @@ namespace Compiler
     {
     }
 
-    public class ClassList : List<ClassEntity>
-    {
-        public ClassEntity Find(Token token) {
-            return Find(token.Representation, token.Position);
-        }
-
-        public ClassEntity Find(string name, SourcePosition position) {
-            var res = Find(c => c.Name == name);
-            if (res is null)
-                InfoProvider.AddFatal($"Class `{name}` not found", ExceptionType.ClassNotFound, position);
-            return res;
-        }
-    }
-
     public class Metadata : IDirective
     {
         public string Key;
-        public DataTypes Type;
+        public DataType Type;
         public object Value;
         public bool Compilable = true;
     }

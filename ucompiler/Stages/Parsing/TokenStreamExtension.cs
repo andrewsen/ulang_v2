@@ -1,5 +1,6 @@
 using System;
 using Compiler.Logger;
+using Compiler.Stages.Parsing.Types;
 using Compiler.Stages.Tokenization;
 
 namespace Compiler.Stages.Parsing
@@ -102,16 +103,16 @@ namespace Compiler.Stages.Parsing
         }
 
         public static TypeInfo CurrentType(this ITokenStream toks, TypeReaderConf conf = TypeReaderConf.None) {
-            string identifier = toks.GetIdentifier();
+            var identifier = toks.GetIdentifier();
             return ReadType(toks, identifier, conf);
         }
 
         public static TypeInfo NextType(this ITokenStream toks, TypeReaderConf conf = TypeReaderConf.None) {
-            string identifier = toks.GetIdentifierNext();
+            var identifier = toks.GetIdentifierNext();
             return ReadType(toks, identifier, conf);
         }
 
-        private static TypeInfo ReadType(ITokenStream toks, string identifier, TypeReaderConf conf) {
+        private static TypeInfo ReadType(ITokenStream toks, Token identifier, TypeReaderConf conf) {
             if (identifier == "void" && !conf.HasFlag(TypeReaderConf.IncludeVoid))
                 InfoProvider.AddError("Unexpected `void` type", ExceptionType.IllegalType, toks.Current.Position);
             else if (identifier == Alphabet.VAR && !conf.HasFlag(TypeReaderConf.IncludeVar))
@@ -147,11 +148,11 @@ namespace Compiler.Stages.Parsing
 
             TypeInfo result;
             if (TypesHelper.IsPlainType(identifier))
-                result = new TypeInfo(TypeInfoKind.Plain, identifier, dimens);
+                result = new TypeInfo(identifier, dimens);
             else if (identifier == Alphabet.VAR)
-                result = new TypeInfo(TypeInfoKind.Implicit, identifier, dimens);
+                result = new TypeInfo(identifier, dimens);
             else
-                result = new TypeInfo(TypeInfoKind.Complex, identifier, dimens);
+                result = new TypeInfo(identifier, dimens);
             return result;
         }
     }

@@ -81,7 +81,7 @@ namespace Compiler.Stages.Parsing
         }
 
         public static bool IsOperator(this Token token, OperationType type) {
-            return (token.Type == TokenType.Operator || token.Type == TokenType.OperatorAssign) && token.Operation.OperationType == type;
+            return (token.Type == TokenType.Operator || token.Type == TokenType.OperatorAssign) && token.Operation.Type == type;
         }
 
         public static bool IsDelim(this Token token) {

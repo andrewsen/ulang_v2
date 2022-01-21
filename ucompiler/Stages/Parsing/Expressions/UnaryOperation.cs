@@ -1,6 +1,6 @@
 namespace Compiler.Stages.Parsing.Expressions
 {
-    public class UnaryOperation : Operation
+    public class UnaryOperation : OperationBase
     {
         public override int ChildCount => 1;
 

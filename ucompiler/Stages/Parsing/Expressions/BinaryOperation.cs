@@ -1,6 +1,6 @@
 namespace Compiler.Stages.Parsing.Expressions
 {
-    public class BinaryOperation : Operation
+    public class BinaryOperation : OperationBase
     {
         public override int ChildCount => 2;
 

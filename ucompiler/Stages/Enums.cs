@@ -43,7 +43,7 @@ namespace Compiler
         Char, UI8, I8, UI16, I16, UI32, I32, UI64, I64, Double, String, Null, Bool
     }
 
-    public enum DataTypes : byte
+    public enum DataType : byte
     {
         Char, UI8, I8, UI16, I16, UI32, I32, UI64, I64, Double, String, Null, Bool, Void, Object, Array, Class
     }
@@ -118,8 +118,8 @@ namespace Compiler
         KeywordExpected,
         OverflowWarning,
         UndefinedType,
-        MemberNotFound,,
-        IdentifierExpected
+        MemberNotFound,
+        IdentifierExpected,
         UnexpectedOperation
     }
 
