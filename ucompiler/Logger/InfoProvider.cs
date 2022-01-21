@@ -60,7 +60,7 @@ namespace Compiler.Logger
                         Console.ForegroundColor = ConsoleColor.DarkGreen;
                         break;
                 }
-                Console.Write($"{i.Type}");
+                Console.Write($"{i.Type} ");
                 Console.ForegroundColor = ConsoleColor.DarkMagenta;
                 Console.WriteLine($"{i.ExceptionType}: {i.What}");
                 Console.ForegroundColor = color;

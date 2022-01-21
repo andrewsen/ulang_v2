@@ -10,23 +10,27 @@ using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Expressions;
 using Compiler.Stages.Parsing.Types;
 using Compiler.Stages.Parsing.Statements;
+using System.Runtime.Serialization;
 
 namespace ucompiler.Stages.Parsing
 {
-    public class Parser
+    public class Parser : ICompilationStage
     {
-        private readonly SourceHolder sourceHolder;
-        private readonly CompilerConfig compilerConfig;
 
-        public Parser(CompilerConfig config, SourceHolder holder)
+        public void Process(CompilerContext context)
         {
-            sourceHolder = holder;
-            compilerConfig = config;
-        }
+            if (!context.HasState<IEnumerable<ITokenStream>>())
+            {
+                // TODO: Add source position "nowhere"
+                InfoProvider.AddFatal("No token streams to parse", ExceptionType.InternalError, null);
+            }
 
-        public FileNode Parse(ITokenStream tokenStream)
-        {
-            return ParseGlobalScope(tokenStream);
+            var streams = context.GetState<IEnumerable<ITokenStream>>();
+            List<FileNode> fileNodes = new();
+            foreach (var stream in streams)
+                fileNodes.Add(ParseGlobalScope(stream));
+
+            context.SetState<IEnumerable<FileNode>>(fileNodes);
         }
 
 
@@ -37,7 +41,7 @@ namespace ucompiler.Stages.Parsing
             //TokenStream gStream = new ITokenStream(src, "<testing>");
             FileNode fileNode = new()
             {
-                Source = sourceHolder
+                Source = tokenStream.SourceHolder
             };
 
             while (!tokenStream.Next().IsEof())
@@ -79,13 +83,13 @@ namespace ucompiler.Stages.Parsing
 
             //if (classEntity is null)
             //{
-                ClassEntity classEntity = new(className)
-                {
-                    IsDefined = true,
-                    DeclarationPosition = stream.Current.Position,
-                    Scope = classScope,
-                    //AttributeList = boundAttributeList
-                };
+            ClassEntity classEntity = new(className)
+            {
+                IsDefined = true,
+                DeclarationPosition = stream.Current.Position,
+                Scope = classScope,
+                //AttributeList = boundAttributeList
+            };
             //}
             //else if (classEntity.IsDefined)
             //{
@@ -203,7 +207,8 @@ namespace ucompiler.Stages.Parsing
             if (stream.Is(ASSIGN))
             {
                 field.InitExpression = ParseExpression(stream.Skip());
-                // TODO: Check semicolon
+                stream.Check(SEMICOLON, TokenType.Semicolon, ExceptionType.Brace);
+                stream.Skip();
             }
             else
             {
@@ -304,7 +309,7 @@ namespace ucompiler.Stages.Parsing
                 method.DeclarationForm = DeclarationForm.Full;
                 // Saving method start token (points on '{' symbol)
 
-                ParseBlock(method.Scope, stream.Skip(), reuseScope: true);
+                ParseBlock(method.Scope, stream, reuseScope: true);
             }
             else
             {
@@ -318,8 +323,7 @@ namespace ucompiler.Stages.Parsing
         {
             ParameterList list = new();
 
-            stream.Skip(); // Skip `(`
-            while (!stream.Is(PAR_C))
+            while (!stream.IsNext(PAR_C))
             {
                 TypeInfo type = ParseType(stream);
                 Token name = stream.GetIdentifier();
@@ -330,6 +334,8 @@ namespace ucompiler.Stages.Parsing
                 {
                     InfoProvider.AddError("Unexpected token in method argument list", ExceptionType.UnexpectedToken, stream.Current.Position);
                 }
+                if (stream.Is(PAR_C, TokenType.Delimiter))
+                    break;
             }
 
             return list;
@@ -467,6 +473,7 @@ namespace ucompiler.Stages.Parsing
                         expression = ParseBlock(parent, stream);
                         break;
                     case BLOCK_C:
+                        stream.Skip();
                         return block;
                     case ELSE:
                         InfoProvider.AddError("Unbound `else` statement", ExceptionType.UnboundElse, stream.Current.Position);
@@ -478,7 +485,15 @@ namespace ucompiler.Stages.Parsing
                         InfoProvider.AddError("Unbound `default` statement", ExceptionType.UnboundDefault, stream.Current.Position);
                         break;
                     default:
+                        if (stream.Is(SEMICOLON, TokenType.Semicolon))
+                        {
+                            InfoProvider.AddWarning("Unbound semicolon found", ExceptionType.UnboundSemicolon, stream.Current.Position);
+                            stream.Skip();
+                            break;
+                        }
                         expression = ParseExpression(stream);
+                        stream.Check(SEMICOLON, TokenType.Semicolon, ExceptionType.Brace);
+                        stream.Skip();
                         break;
                 }
 
@@ -491,7 +506,13 @@ namespace ucompiler.Stages.Parsing
 
         private IExpression ParseBlockOrStatement(CodeBlock parent, ITokenStream stream)
         {
-            return stream.Is(BLOCK_O, TokenType.Delimiter) ? ParseBlock(parent, stream) : ParseExpression(stream);
+            return stream switch
+            {
+                var s when s.Is(BLOCK_O, TokenType.Delimiter) => ParseBlock(parent, stream),
+                var s when s.Is(BREAK) => ParseBreak(stream),
+                var s when s.Is(CONTINUE) => ParseContinue(stream),
+                _ => ParseExpression(stream)
+            };
         }
 
         private IExpression ParseIfBlock(CodeBlock parent, ITokenStream stream)
@@ -519,7 +540,8 @@ namespace ucompiler.Stages.Parsing
             // Pointing to start of the condition expression
             Expression condition = ParseExpression(stream.Skip());
 
-            // TODO: Check if should skip ')' here
+            stream.Check(PAR_C, TokenType.Delimiter, ExceptionType.MissingParenthesis);
+            stream.Skip();
 
             ifPart.Condition = condition;
 
@@ -558,7 +580,7 @@ namespace ucompiler.Stages.Parsing
             else
                 forStatement.InitExpression = ParseExpression(stream);
 
-            forStatement.Condition = ParseExpression(stream.Skip());
+            forStatement.Condition = ParseExpression(stream);
 
             //if (condition.ExpressionRoot.Type.Type != DataTypes.Bool)
             //    InfoProvider.AddError("Condition in `for` clause should have boolean type, but it does not", ExceptionType.IllegalType, position);
@@ -569,7 +591,7 @@ namespace ucompiler.Stages.Parsing
 
             forStatement.Body = ParseBlockOrStatement(parent, stream.Skip());
 
-            if (stream.IsNext(ELSE, TokenType.Identifier))
+            if (stream.Is(ELSE, TokenType.Identifier))
             {
                 forStatement.ElsePart = ParseBlockOrStatement(parent, stream);
             }
@@ -590,6 +612,8 @@ namespace ucompiler.Stages.Parsing
 
             // Pointing to start of the condition expression
             whileStatement.Condition = ParseExpression(stream.Skip());
+
+            stream.Check(PAR_C, TokenType.Delimiter, ExceptionType.MissingParenthesis);
 
             whileStatement.Body = ParseBlockOrStatement(parent, stream.Skip());
 
@@ -620,8 +644,9 @@ namespace ucompiler.Stages.Parsing
 
             // Pointing to start of the condition expression
             doWhileStatement.Condition = ParseExpression(stream.Skip());
-            stream.CheckNext(SEMICOLON, TokenType.Semicolon, ExceptionType.Brace);
-            
+            stream.Check(SEMICOLON, TokenType.Semicolon, ExceptionType.SemicolonExpected);
+            stream.Skip();
+
             return doWhileStatement;
             // No `else` case for now. Sorry :(
             //lStream.Next();
@@ -632,12 +657,14 @@ namespace ucompiler.Stages.Parsing
         private Break ParseBreak(ITokenStream stream)
         {
             stream.CheckNext(SEMICOLON, TokenType.Semicolon, ExceptionType.Brace);
+            stream.Skip();
             return new Break(stream.Current.Position);
         }
 
         private Continue ParseContinue(ITokenStream stream)
         {
             stream.CheckNext(SEMICOLON, TokenType.Semicolon, ExceptionType.Brace);
+            stream.Skip();
             return new Continue(stream.Current.Position);
         }
 
@@ -647,6 +674,8 @@ namespace ucompiler.Stages.Parsing
             {
                 Expression = ParseExpression(stream.Skip())
             };
+            stream.Check(SEMICOLON, TokenType.Semicolon, ExceptionType.Brace);
+            stream.Skip();
             // TODO: Should check for semicolon?
             return returnStatement;
         }
@@ -681,11 +710,8 @@ namespace ucompiler.Stages.Parsing
             {
                 initExpression = ParseExpression(stream.Skip());
             }
-            else
-            {
-                stream.Check(SEMICOLON, TokenType.Semicolon, ExceptionType.SemicolonExpected);
-                stream.Skip();
-            }
+            stream.Check(SEMICOLON, TokenType.Semicolon, ExceptionType.SemicolonExpected);
+            stream.Skip();
             block.Locals.Add(localVar);
             return new VariableDeclaration(stream.Current.Position, localVar, initExpression);
         }
@@ -693,7 +719,7 @@ namespace ucompiler.Stages.Parsing
         public Expression ParseExpression(ITokenStream stream)
         {
             Expression expression = new(ParseAssignment(stream), stream.Current.Position);
-            stream.Skip();
+            //stream.Skip();
             return expression;
         }
 
@@ -987,8 +1013,7 @@ namespace ucompiler.Stages.Parsing
                 FunctionCallOperation funcCall = OperationBase.From(stream.Current) as FunctionCallOperation;
                 funcCall.Callee = childNode;
 
-                stream.Skip();
-                while (!stream.IsEof && !stream.Is(PAR_C))
+                while (!stream.IsNext(PAR_C) && !stream.IsEof)
                 {
                     funcCall.AddParamNode(ParseAssignment(stream));
 
@@ -996,6 +1021,8 @@ namespace ucompiler.Stages.Parsing
                     {
                         InfoProvider.AddError("`,` or `)` expected in function call", ExceptionType.IllegalToken, stream.Current.Position);
                     }
+                    if (stream.Is(PAR_C, TokenType.Delimiter))
+                        break;
                 }
                 stream.Check(PAR_C, TokenType.Delimiter, ExceptionType.MissingParenthesis);
                 stream.Skip();

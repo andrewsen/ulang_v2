@@ -65,8 +65,10 @@ namespace Compiler
         public string Prefix;
     }
 
-    public class CompilerConfig
+    public class CompilerContext
     {
+        private readonly Dictionary<Type, object> state = new();
+
         public bool AllowBuiltins = false;
         public bool SaveAsm = false;
         public bool WriteIntermediateInfo = false;
@@ -77,8 +79,23 @@ namespace Compiler
         public string OutInfoFile = null;
         public string OutBinaryFile = null;
         public BinaryType BinaryType = BinaryType.Executable;
-        public List<string> Sources = new List<string>();
-        public List<string> Defines = new List<string>();
+        public List<string> Sources = new();
+        public List<string> Defines = new();
+
+        public T GetState<T>() where T : class
+        {
+            return state[typeof(T)] as T;
+        }
+
+        public void SetState<T>(T data) where T : class
+        {
+            state.Add(typeof(T), data);
+        }
+
+        public bool HasState<T>() where T : class
+        {
+            return state.ContainsKey(typeof(T));
+        }
     }
 }
 

@@ -120,7 +120,8 @@ namespace Compiler
         UndefinedType,
         MemberNotFound,
         IdentifierExpected,
-        UnexpectedOperation
+        UnexpectedOperation,
+        UnboundSemicolon
     }
 
     public enum DeclarationForm

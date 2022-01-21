@@ -1,20 +1,22 @@
+using System.Collections.Generic;
 using Compiler;
 using Compiler.Stages.Tokenization;
 
 namespace Compiler.Stages.Tokenization
 {
-    public class Tokenizer
+    public class Tokenizer : ICompilationStage
     {
-        private readonly SourceHolder holder;
-
-        public Tokenizer(CompilerConfig config, SourceHolder holder)
+        public void Process(CompilerContext context)
         {
-            this.holder = holder;
-        }
+            List<ITokenStream> tokenStreams = new();
+            foreach (var src in context.Sources)
+            {
+                SourceHolder holder = new(src);
+                PreloadedTokenStream tokenStream = new(holder);
+                tokenStreams.Add(tokenStream);
+            }
 
-        public ITokenStream Tokenize()
-        {
-            return new PreloadedTokenStream(holder);
+            context.SetState<IEnumerable<ITokenStream>>(tokenStreams);
         }
     }
 }
