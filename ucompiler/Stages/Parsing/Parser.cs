@@ -10,9 +10,8 @@ using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Expressions;
 using Compiler.Stages.Parsing.Types;
 using Compiler.Stages.Parsing.Statements;
-using System.Runtime.Serialization;
 
-namespace ucompiler.Stages.Parsing
+namespace Compiler.Stages.Parsing
 {
     public class Parser : ICompilationStage
     {
@@ -157,7 +156,7 @@ namespace ucompiler.Stages.Parsing
                     stream.PushBack();
 
                     // Field or Prop or Method
-                    entity.Type = ParseType(stream);
+                    entity.TypeInfo = ParseType(stream);
                     entity.Name = stream.Current;
                     ParsedClassEntity = ParseFieldOrPropertyOrMethod(entity, stream);
                 }
@@ -703,7 +702,7 @@ namespace ucompiler.Stages.Parsing
 
             if (stream.IsNext(COLON))
             {
-                localVar.Type = ParseType(stream.Skip());
+                localVar.TypeInfo = ParseType(stream.Skip());
             }
 
             if (stream.Current.IsOperator(OperationType.Assign))

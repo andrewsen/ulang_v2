@@ -1,16 +1,6 @@
-using System.Security.AccessControl;
-using System.Security.Principal;
-using System.Reflection.Metadata;
-using System.Security.Authentication.ExtendedProtection;
-using System.IO;
-
-using static Compiler.Stages.Tokenization.Alphabet;
 using System.Collections.Generic;
-using System.Security.Cryptography;
-using Compiler.Stages.Tokenization;
-using Compiler.Stages.Parsing;
-using ucompiler.Stages.Parsing;
-using System.Threading.Tasks.Dataflow;
+using Compiler.Logger;
+using Compiler.Stages;
 
 namespace Compiler
 {
@@ -26,9 +16,16 @@ namespace Compiler
 
         public void Compile()
         {
-            foreach (var stage in stages)
+            try
             {
-                stage.Process(context);
+                foreach (var stage in stages)
+                {
+                    stage.Process(context);
+                }
+            }
+            catch (InternalException e)
+            {
+                InfoProvider.AddFatal(e.Message, ExceptionType.InternalError, e.Position);
             }
         }
 

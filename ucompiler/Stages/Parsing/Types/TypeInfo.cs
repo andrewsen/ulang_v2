@@ -8,18 +8,7 @@ namespace Compiler.Stages.Parsing.Types
     {
         public int Dimensions { get; }
 
-        /// <summary>
-        /// Name of type if type is plain or complex (class) or name of array basis
-        /// </summary>
-        public Token InnerName { get; }
-
         public List<Token> ClassPath { get; }
-
-        public TypeInfo(Token name, int dimensions = 0)
-        {
-            InnerName = name;
-            Dimensions = dimensions;
-        }
 
         public TypeInfo(List<Token> classPath, int dimensions)
         {

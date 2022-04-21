@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Compiler.Logger;
 using Compiler.Stages.Tokenization;
-using ucompiler.Stages.Parsing;
+using Compiler.Stages.Parsing;
+using Compiler.Stages.Semantics;
+using System.Threading.Tasks;
 
 namespace Compiler
 {
@@ -27,7 +28,7 @@ namespace Compiler
                 .AddStage(new Tokenizer())
                 .AddStage(new Parser())
                 .AddStage(new AstPrinter())
-                //.AddStage(new Analyzer())
+                .AddStage(new Analyzer())
                 //.AddStage(new Optimizer())
                 //.AddStage(new ModuleWriter())
                 .Compile();

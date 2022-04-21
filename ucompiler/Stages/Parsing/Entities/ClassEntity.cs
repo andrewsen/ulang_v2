@@ -10,7 +10,7 @@ using Compiler.Stages.Tokenization;
 
 namespace Compiler.Stages.Parsing.Entities
 {
-    public class ClassEntity : ITopLevelEntity, INamedDataContainer
+    public class ClassEntity : ITopLevelEntity, IScope
     {
         public string Name { get; set; }
         public AccessModifier Scope { get; set; }
@@ -59,19 +59,9 @@ namespace Compiler.Stages.Parsing.Entities
             return SymbolTable.Contains(variable.Representation);
         }
 
-        public bool HasDeclarationRecursively(Token variable)
-        {
-            return HasDeclaration(variable) || Parent != null && Parent.HasDeclarationRecursively(variable);
-        }
-
         public INamedEntity FindDeclaration(Token token)
         {
-            return SymbolTable.Find(token.Representation);
-        }
-
-        public INamedEntity FindDeclarationRecursively(Token token)
-        {
-            return FindDeclaration(token) ?? Parent?.FindDeclarationRecursively(token);
+            return SymbolTable.Find(token.Representation) ?? Parent?.FindDeclaration(token); // FIXME: encapsulation to be implemented
         }
 
         public void AddEntity(IClassElement classEntity)
@@ -91,6 +81,11 @@ namespace Compiler.Stages.Parsing.Entities
                     SymbolTable.AddField(field);
                     break;
             }
+        }
+
+        public IScope GetLimitedScope(MemberAccessLimitation restriction, bool isStaticScope)
+        {
+            throw new NotImplementedException();
         }
     }
 }

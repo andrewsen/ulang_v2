@@ -49,7 +49,7 @@ namespace Compiler
         };
 
         /// <summary>
-        /// Arithmetics (%) and bitwise operations (&amp; | ^)
+        /// Arithmetics (%) and bitwise operations (& | ^)
         /// </summary>
         public static readonly DataType[,] ModuloBitwiseArithmeticMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
@@ -73,7 +73,7 @@ namespace Compiler
         };
 
         /// <summary>
-        /// Shift operations (&lt;&lt; &gt;&gt;)
+        /// Shift operations (<< >>)
         /// </summary>
         public static readonly DataType[,] ShiftsArithmeticMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
@@ -121,7 +121,7 @@ namespace Compiler
         };
 
         /// <summary>
-        /// Bitwise operations (&amp; | ^)
+        /// Bitwise operations (& | ^)
         /// </summary>
         public static readonly DataType[,] BitwiseArithmeticMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
@@ -145,7 +145,7 @@ namespace Compiler
         };
 
         /// <summary>
-        /// Comparison operations (&lt; &lt;= &gt;= &gt;)
+        /// Comparison operations (< <= >= >)
         /// </summary>
         public static readonly DataType[,] ComparisonMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
@@ -169,7 +169,7 @@ namespace Compiler
         };
 
         /// <summary>
-        /// Equality operations ( != == )
+        /// Equality operations (!= ==)
         /// </summary>
         public static readonly DataType[,] EqualityMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
@@ -184,7 +184,7 @@ namespace Compiler
             /*SI64*/ {Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Null, Null, Null, Null, Null, Null, Null},
             /*F_64*/ {Null, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Null, Null, Null, Null, Null, Null, Null},
             /*Strn*/ {Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Bool, Bool, Null, Null, Null, Null, Null},
-            /*Null*/ {Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Bool, Null, Null, Null, Bool, Bool, Bool},
+            /*Null*/ {Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Bool, Bool, Null, Null, Bool, Bool, Bool},
             /*Bool*/ {Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Bool, Null, Null, Null, Null},
             /*Void*/ {Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null},
             /*Objt*/ {Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Null, Bool, Null, Null, Bool, Null, Null},
@@ -193,7 +193,7 @@ namespace Compiler
         };
 
         /// <summary>
-        /// Logical operations (&amp;&amp; ||)
+        /// Logical operations (&& ||)
         /// </summary>
         public static readonly DataType[,] LogicalMatrix = {
             /* L\R    Char, UI08, SI08, UI16, SI16, UI32, SI32, UI64, SI64, F_64, Strn, Null, Bool, Void, Objt, Arry, Clss
@@ -384,42 +384,44 @@ namespace Compiler
         /// <summary>
         /// Lookup table for binary operations
         /// </summary>
-        public static readonly Dictionary<OperationType, DataType[,]> OperationMatrixLUT = new Dictionary<OperationType, DataType[,]> {
-            {OperationType.Add, AdditionArithmeticMatrix},
-            {OperationType.Sub, BasicArithmeticMatrix},
-            {OperationType.Mul, BasicArithmeticMatrix},
-            {OperationType.Div, BasicArithmeticMatrix},
-            {OperationType.Mod, ModuloBitwiseArithmeticMatrix},
-            {OperationType.BinAnd, ModuloBitwiseArithmeticMatrix},
-            {OperationType.BinOr, ModuloBitwiseArithmeticMatrix},
-            {OperationType.Xor, ModuloBitwiseArithmeticMatrix},
-            {OperationType.ShiftLeft, ShiftsArithmeticMatrix},
-            {OperationType.ShiftRight, ShiftsArithmeticMatrix},
-            {OperationType.And, LogicalMatrix},
-            {OperationType.Or, LogicalMatrix},
-            {OperationType.Equals, EqualityMatrix},
-            {OperationType.NotEquals, EqualityMatrix},
-            {OperationType.GreaterEquals, ComparisonMatrix},
-            {OperationType.LowerEquals, ComparisonMatrix},
-            {OperationType.Greater, ComparisonMatrix},
-            {OperationType.Lower, ComparisonMatrix},
-            {OperationType.MemberAccess, MemberAccessMatrix},
-            {OperationType.Assign, AssignmentMatrix},
+        public static readonly Dictionary<OperationType, DataType[,]> OperationMatrixLUT = new()
+        {
+            { OperationType.Add, AdditionArithmeticMatrix },
+            { OperationType.Sub, BasicArithmeticMatrix },
+            { OperationType.Mul, BasicArithmeticMatrix },
+            { OperationType.Div, BasicArithmeticMatrix },
+            { OperationType.Mod, ModuloBitwiseArithmeticMatrix },
+            { OperationType.BinAnd, ModuloBitwiseArithmeticMatrix },
+            { OperationType.BinOr, ModuloBitwiseArithmeticMatrix },
+            { OperationType.Xor, ModuloBitwiseArithmeticMatrix },
+            { OperationType.ShiftLeft, ShiftsArithmeticMatrix },
+            { OperationType.ShiftRight, ShiftsArithmeticMatrix },
+            { OperationType.And, LogicalMatrix },
+            { OperationType.Or, LogicalMatrix },
+            { OperationType.Equals, EqualityMatrix },
+            { OperationType.NotEquals, EqualityMatrix },
+            { OperationType.GreaterEquals, ComparisonMatrix },
+            { OperationType.LowerEquals, ComparisonMatrix },
+            { OperationType.Greater, ComparisonMatrix },
+            { OperationType.Lower, ComparisonMatrix },
+            { OperationType.MemberAccess, MemberAccessMatrix },
+            { OperationType.Assign, AssignmentMatrix },
         };
 
 
         /// <summary>
         /// Lookup table for unary operations
         /// </summary>
-        public static readonly Dictionary<OperationType, DataType[]> OperationVectorLUT = new Dictionary<OperationType, DataType[]> {
-            {OperationType.Inv, InvIncDecVector},
-            {OperationType.PreInc, InvIncDecVector},
-            {OperationType.PreDec, InvIncDecVector},
-            {OperationType.PostInc, InvIncDecVector},
-            {OperationType.PostDec, InvIncDecVector},
-            {OperationType.Not, NotVector},
-            {OperationType.UnaryMinus, UnaryMinusVector},
-            {OperationType.UnaryPlus, UnaryPlusVector},
+        public static readonly Dictionary<OperationType, DataType[]> OperationVectorLUT = new()
+        {
+            { OperationType.Inv, InvIncDecVector },
+            { OperationType.PreInc, InvIncDecVector },
+            { OperationType.PreDec, InvIncDecVector },
+            { OperationType.PostInc, InvIncDecVector },
+            { OperationType.PostDec, InvIncDecVector },
+            { OperationType.Not, NotVector },
+            { OperationType.UnaryMinus, UnaryMinusVector },
+            { OperationType.UnaryPlus, UnaryPlusVector },
         };
     }
 }

@@ -7,7 +7,7 @@ namespace Compiler.Stages.Parsing.Types
 {
     public class ClassType : IType
     {
-        public List<string> Namespace { get; } = new();
+        public List<string> FullName { get; init; }
 
         public string Name { get; }
 
@@ -15,16 +15,20 @@ namespace Compiler.Stages.Parsing.Types
 
         public DataType Type => DataType.Class;
 
-        public ClassType(string name)
+        public ClassType(ClassEntity classEntity)
         {
-            Name = name;
+            Entity = classEntity;
+            Name = Entity.Name;
+
+            // TODO: Add namespaces support
+            FullName = new() { Entity.Name };
         }
 
         public bool Equals(IType other)
         {
             if (other is not ClassType otherClass)
                 return false;
-            return Enumerable.SequenceEqual(Namespace, otherClass.Namespace) && Name == otherClass.Name;
+            return Enumerable.SequenceEqual(FullName, otherClass.FullName) && Name == otherClass.Name;
         }
     }
 }

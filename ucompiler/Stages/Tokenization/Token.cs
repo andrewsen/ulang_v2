@@ -1,3 +1,4 @@
+using Microsoft.VisualBasic.CompilerServices;
 //
 //  Token.cs
 //
@@ -61,6 +62,12 @@ namespace Compiler.Stages.Tokenization
             return Representation;
         }
 
+        public static bool operator==(Token one, Token another)
+        {
+            return (one.Representation == another.Representation) && (one.Type == another.Type);
+        }
+
+        public static bool operator!=(Token one, Token another) => !(one == another);
     }
 }
 /* 

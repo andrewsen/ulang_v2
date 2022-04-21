@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
-using Compiler.Stages.Tokenization;
+using Compiler.Stages;
 using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Expressions;
 using Compiler.Stages.Parsing.Statements;
@@ -125,7 +125,7 @@ namespace Compiler
             WriteLine($"Variable '{variable.Name}'", indent);
             WriteLine($"at: {variable.DeclarationPosition.LineNumber}:{variable.DeclarationPosition.LinePosition}", indent + 2);
             WriteLine("[", indent);
-            WriteLine($"Type:       {variable.Type}", indent + 2);
+            WriteLine($"Type:       {variable.TypeInfo}", indent + 2);
             WriteLine($"IsAssigned: {variable.IsAssigned}", indent + 2);
             WriteLine($"IsConst:    {variable.IsConst}", indent + 2);
             WriteLine($"IsUsed:     {variable.IsUsed}", indent + 2);
@@ -327,7 +327,7 @@ namespace Compiler
             WriteLine($"{member.GetType().Name} '{member.Name}'", indent);
             WriteLine($"at: {member.DeclarationPosition.LineNumber}:{member.DeclarationPosition.LinePosition}", indent + 2);
             WriteLine("[", indent);
-            WriteLine($"Type:     {member.Type}", indent + 2);
+            WriteLine($"Type:     {member.TypeInfo}", indent + 2);
             WriteLine($"IsStatic: {member.EntityModifiers.HasFlag(ClassEntityModifiers.Static)}", indent + 2);
             WriteLine($"IsConst:  {member.EntityModifiers.HasFlag(ClassEntityModifiers.Const)}", indent + 2);
             WriteLine($"IsNative: {member.EntityModifiers.HasFlag(ClassEntityModifiers.Native)}", indent + 2);

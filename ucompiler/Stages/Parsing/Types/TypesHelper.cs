@@ -12,7 +12,7 @@ namespace Compiler.Stages.Parsing.Types
         }
 
         public static bool IsPlainType(string type, bool includeVoid = false) {
-            var dt = PlainType.FromString(type);
+            var dt = PrimaryType.FromString(type);
             return !(dt == DataType.Null || (dt == DataType.Void && includeVoid));
         }
 

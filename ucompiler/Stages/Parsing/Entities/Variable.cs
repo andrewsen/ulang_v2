@@ -14,7 +14,9 @@ namespace Compiler.Stages.Parsing.Entities
 
         public Token Name { get; set; }
 
-        public TypeInfo Type { get; set; }
+        public TypeInfo TypeInfo { get; set; }
+
+        public IType Type { get; set; }
 
         public Method Method { get; set; }
 
@@ -34,7 +36,7 @@ namespace Compiler.Stages.Parsing.Entities
             DeclarationPosition = position;
             IsAssigned = false;
             IsUsed = false;
-            Type = type;
+            TypeInfo = type;
             Name = name;
         }
 
@@ -44,7 +46,7 @@ namespace Compiler.Stages.Parsing.Entities
         {
             if (v1.Name != v2.Name)
                 return false;
-            return v1.Type.Equals(v2.Type);
+            return v1.TypeInfo.Equals(v2.TypeInfo);
         }
     }
 }

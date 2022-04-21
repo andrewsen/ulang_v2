@@ -45,7 +45,7 @@ namespace Compiler
 
     public enum DataType : byte
     {
-        Char, UI8, I8, UI16, I16, UI32, I32, UI64, I64, Double, String, Null, Bool, Void, Object, Array, Class
+        Char, UI8, I8, UI16, I16, UI32, I32, UI64, I64, Double, String, Null, Bool, Void, Object, Array, Class, Unknown
     }
 
     public enum AccessModifier : byte
@@ -56,6 +56,11 @@ namespace Compiler
     public enum BinaryType
     {
         Executable, Library
+    }
+
+    public enum MemberAccessLimitation
+    {
+        Public, Protected, Private
     }
 
     public enum ExceptionType
@@ -121,7 +126,10 @@ namespace Compiler
         MemberNotFound,
         IdentifierExpected,
         UnexpectedOperation,
-        UnboundSemicolon
+        UnboundSemicolon,
+        VoidTypeNotAllowed,
+        EmptyExpression,
+        InvalidAssignment
     }
 
     public enum DeclarationForm

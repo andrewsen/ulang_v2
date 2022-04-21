@@ -1,15 +1,14 @@
+using Compiler.Stages.Parsing.Types;
 using Compiler.Stages.Tokenization;
 
 namespace Compiler.Stages.Parsing.Entities
 {
-    public interface INamedDataContainer
+    public interface IScope
     {
+        ClassType Class { get; }
+
         bool HasDeclaration(Token variable);
 
-        bool HasDeclarationRecursively(Token variable);
-
         INamedEntity FindDeclaration(Token token);
-
-        INamedEntity FindDeclarationRecursively(Token token);
     }
 }

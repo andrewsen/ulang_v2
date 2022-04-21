@@ -9,7 +9,7 @@ namespace Compiler.Stages.Parsing.Expressions
 
         public IExpressionNode Callee { get; set; }
 
-        public IEnumerable<IExpressionNode> ParamNodes => paramNodes;
+        public IList<IExpressionNode> ParamNodes => paramNodes;
 
         public override int ChildCount => paramNodes.Count + 1;
     

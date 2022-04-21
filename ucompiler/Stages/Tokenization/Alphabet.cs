@@ -94,6 +94,19 @@ namespace Compiler.Stages.Tokenization
         public const char BLOCK_CHAR_O = '{';
         public const char BLOCK_CHAR_C = '}';
 
-
+        public const string TYPE_BYTE = "byte";
+        public const string TYPE_SBYTE = "sbyte";
+        public const string TYPE_USHORT = "ushort";
+        public const string TYPE_SHORT = "short";
+        public const string TYPE_CHAR = "char";
+        public const string TYPE_UINT = "uint";
+        public const string TYPE_INT = "int";
+        public const string TYPE_ULONG = "ulong";
+        public const string TYPE_LONG = "long";
+        public const string TYPE_DOUBLE = "double";
+        public const string TYPE_BOOL = "bool";
+        public const string TYPE_STRING = "string";
+        public const string TYPE_OBJECT = "object";
+        public const string TYPE_VOID = "void";
     }
 }

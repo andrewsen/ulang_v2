@@ -7,6 +7,6 @@ namespace Compiler.Stages.Parsing.Entities
     {
         public SourceHolder Source { get; init; }
 
-        public List<INamedDataContainer> Children { get; init; } = new();
+        public List<ITopLevelEntity> Children { get; init; } = new();
     }
 }

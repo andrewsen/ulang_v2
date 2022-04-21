@@ -1,12 +1,15 @@
 using Compiler.Stages.Parsing.Expressions;
+using Compiler.Stages.Parsing.Types;
 using Compiler.Stages.Tokenization;
 
 namespace Compiler.Stages.Parsing.Expressions
 {
     public class Expression : IExpression
     {
-        public IExpressionNode RootNode { get; }
+        public IExpressionNode RootNode { get; set; }
         public SourcePosition Position { get; }
+
+        public IType Type => RootNode.Type;
 
         public Expression(SourcePosition position)
         {

@@ -9,7 +9,9 @@ namespace Compiler.Stages.Parsing.Entities
 
         Token Name { get; }
 
-        TypeInfo Type { get; }
+        TypeInfo TypeInfo { get; }
+
+        IType Type { get; }
 
         SourcePosition DeclarationPosition { get; }
     }

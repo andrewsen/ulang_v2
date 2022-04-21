@@ -1,29 +1,60 @@
 using System;
+using System.Linq;
 using Compiler.Stages.Parsing.Expressions;
+using Compiler.Stages.Parsing.Types;
 using Compiler.Stages.Tokenization;
 
 namespace Compiler.Stages.Parsing.Expressions
 {
-    public abstract class OperationBase : IExpressionNode {
+    public abstract class OperationBase : IExpressionNode
+    {
 
         public abstract int ChildCount { get; }
 
-        public Token Token {
+        public Token Token
+        {
             get;
             protected set;
         }
 
-        public OperationType OperationType {
+        public OperationType OperationType
+        {
             get;
             protected set;
         }
+        public IType Type { get; set; }
 
-        public OperationBase(OperationType type) {
+        public OperationBase(OperationType type)
+        {
             OperationType = type;
         }
 
-        public static OperationBase From(Token token, bool isUnaryOrPrefix = false) {
-            OperationBase operation = token.ToString() switch {
+        public bool IsMutating()
+        {
+            return OperationType switch
+            {
+                OperationType.PreInc or
+                OperationType.PreDec or
+                OperationType.PostInc or
+                OperationType.PostDec => true,
+                _ => IsAnyAssignment()
+            };
+        }
+
+        public bool IsAnyAssignment()
+        {
+            return OperationType.Assign <= OperationType && OperationType <= OperationType.AssignShiftRight;
+        }
+
+        public bool IsAssignmentShortForm()
+        {
+            return OperationType.Assign < OperationType && OperationType <= OperationType.AssignShiftRight;
+        }
+
+        public static OperationBase From(Token token, bool isUnaryOrPrefix = false)
+        {
+            OperationBase operation = token.ToString() switch
+            {
                 "new" => new UnaryOperation(OperationType.New),
                 "." => new BinaryOperation(OperationType.MemberAccess),
                 "+" when isUnaryOrPrefix => new UnaryOperation(OperationType.UnaryPlus),

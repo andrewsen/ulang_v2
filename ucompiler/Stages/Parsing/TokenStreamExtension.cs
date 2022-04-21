@@ -65,12 +65,20 @@ namespace Compiler.Stages.Parsing
 
         public static void CheckNext(this ITokenStream toks, string str, TokenType type, ExceptionType extype) {
             if (!toks.IsNext(str, type))
+            {
+                toks.PushBack();
                 InfoProvider.AddError($"`{str}` expected", extype, toks.Current.Position);
+                toks.Skip();
+            }
         }
 
         public static void Check(this ITokenStream toks, string str, TokenType type, ExceptionType extype) {
             if (!toks.Is(str, type))
+            {
+                toks.PushBack();
                 InfoProvider.AddError($"`{str}` expected", extype, toks.Current.Position);
+                toks.Skip();
+            }
         }
 
         public static string CollectUntil(this ITokenStream toks, TokenType tokType, bool include = true) {
@@ -100,60 +108,6 @@ namespace Compiler.Stages.Parsing
                 return result.TrimEnd();
             }
             return result + toks.Current.Representation;
-        }
-
-        public static TypeInfo CurrentType(this ITokenStream toks, TypeReaderConf conf = TypeReaderConf.None) {
-            var identifier = toks.GetIdentifier();
-            return ReadType(toks, identifier, conf);
-        }
-
-        public static TypeInfo NextType(this ITokenStream toks, TypeReaderConf conf = TypeReaderConf.None) {
-            var identifier = toks.GetIdentifierNext();
-            return ReadType(toks, identifier, conf);
-        }
-
-        private static TypeInfo ReadType(ITokenStream toks, Token identifier, TypeReaderConf conf) {
-            if (identifier == "void" && !conf.HasFlag(TypeReaderConf.IncludeVoid))
-                InfoProvider.AddError("Unexpected `void` type", ExceptionType.IllegalType, toks.Current.Position);
-            else if (identifier == Alphabet.VAR && !conf.HasFlag(TypeReaderConf.IncludeVar))
-                InfoProvider.AddError("Unexpected implicit type", ExceptionType.IllegalType, toks.Current.Position);
-
-            int dimens = 0;
-
-            while (!toks.IsEof) {
-                if (toks.IsNext("[")) {
-                    dimens++;
-                }
-                else {
-                    toks.PushBack();
-                    break;
-                }
-                if (conf.HasFlag(TypeReaderConf.Soft))
-                {
-                    if (!toks.IsNext("]"))
-                    {
-                        --dimens;
-                        toks.PushBack();
-                        break;
-                    }
-                }
-                else 
-                    toks.CheckNext("]", TokenType.Delimiter, ExceptionType.Brace);
-            }
-
-            if (identifier == "void" && dimens > 0)
-                InfoProvider.AddError("Unexpected `void` typed array", ExceptionType.IllegalType, toks.Current.Position);
-            else if (identifier == Alphabet.VAR && dimens > 0)
-                InfoProvider.AddError("Array should have explicit type", ExceptionType.IllegalType, toks.Current.Position);
-
-            TypeInfo result;
-            if (TypesHelper.IsPlainType(identifier))
-                result = new TypeInfo(identifier, dimens);
-            else if (identifier == Alphabet.VAR)
-                result = new TypeInfo(identifier, dimens);
-            else
-                result = new TypeInfo(identifier, dimens);
-            return result;
         }
     }
 }

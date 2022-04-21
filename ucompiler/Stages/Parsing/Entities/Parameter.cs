@@ -12,7 +12,7 @@ namespace Compiler.Stages.Parsing.Entities
 
         public override string ToString()
         {
-            return $"{Type} {Name}";
+            return $"{TypeInfo} {Name}";
         }
     }
 }

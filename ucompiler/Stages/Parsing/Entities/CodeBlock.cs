@@ -5,20 +5,20 @@ using Compiler.Stages.Parsing.Expressions;
 
 namespace Compiler.Stages.Parsing.Entities
 {
-    public class CodeBlock : IExpression, INamedDataContainer
+    public class CodeBlock : IExpression, IScope
     {
         public ClassEntity ClassContext { get; set; }
         public Method MethodContext { get; set; }
-        public INamedDataContainer? Parent { get; set; }
+        public IScope Parent { get; set; }
         public List<Variable> Locals { get; } = new();
         public List<IExpression> Expressions { get; } = new();
 
         public SourcePosition Position { get; }
 
-        public CodeBlock(SourcePosition position, ClassEntity classContext)
+        public CodeBlock(SourcePosition position, IScope scope, ClassEntity classContext)
         {
             Position = position;
-            Parent = null;
+            Parent = scope;
             ClassContext = classContext;
         }
 
@@ -30,7 +30,7 @@ namespace Compiler.Stages.Parsing.Entities
             MethodContext = parent.MethodContext;
         }
 
-        public CodeBlock(SourcePosition position, INamedDataContainer parent, ClassEntity context, Method methodContext)
+        public CodeBlock(SourcePosition position, IScope parent, ClassEntity context, Method methodContext)
         {
             Position = position;
             Parent = parent;
@@ -45,32 +45,12 @@ namespace Compiler.Stages.Parsing.Entities
         /// <param name="variable">Variable to be checked</param>
         public bool HasDeclaration(Token variable)
         {
-            return MethodContext.HasParameter(variable) || HasDeclarationRecursively(variable);
-        }
-
-        public bool HasDeclarationRecursively(Token variable)
-        {
-            return HasDeclarationLocal(variable) || (Parent != null && Parent.HasDeclarationRecursively(variable));
-        }
-
-        public bool HasDeclarationLocal(Token token)
-        {
-            return Locals.Exists(loc => loc.Name == token.Representation);
+            return FindDeclaration(variable) is not null;
         }
 
         public INamedEntity FindDeclaration(Token token)
         {
-            return FindDeclarationLocal(token) ?? MethodContext?.FindParameter(token) ?? Parent?.FindDeclarationRecursively(token);
-        }
-
-        public INamedEntity FindDeclarationRecursively(Token token)
-        {
-            return FindDeclarationLocal(token) ?? Parent?.FindDeclarationRecursively(token);
-        }
-
-        public INamedEntity FindDeclarationLocal(Token token)
-        {
-            return Locals.Find(loc => loc.Name == token.Representation);
+            return Locals.Find(loc => loc.Name == token.Representation) ?? Parent.FindDeclaration(token);
         }
     }
 }

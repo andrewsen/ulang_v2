@@ -15,7 +15,9 @@ namespace Compiler.Stages.Parsing.Entities
 
         public Token Name { get; set; }
 
-        public TypeInfo Type { get; set; }
+        public TypeInfo TypeInfo { get; set; }
+
+        public IType Type{ get; set; }
 
         public SourcePosition DeclarationPosition { get; set; }
 
@@ -30,7 +32,7 @@ namespace Compiler.Stages.Parsing.Entities
             {
                 AttributeList = AttributeList,
                 Name = Name,
-                Type = Type,
+                TypeInfo = TypeInfo,
                 EntityModifiers = EntityModifiers,
                 AccessModifier = AccessModifier,
                 DeclarationPosition = DeclarationPosition,

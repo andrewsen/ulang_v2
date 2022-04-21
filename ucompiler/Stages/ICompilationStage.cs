@@ -1,4 +1,4 @@
-namespace Compiler.Stages.Tokenization
+namespace Compiler.Stages
 {
     public interface ICompilationStage
     {
