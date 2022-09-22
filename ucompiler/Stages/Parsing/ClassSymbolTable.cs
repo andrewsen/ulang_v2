@@ -11,9 +11,11 @@ namespace Compiler.Stages.Parsing
     {
         private readonly List<ClassMemberEntity> members = new();
 
-        public IEnumerable<Method> Methods => members.Where(m => m is Method).Cast<Method>();
-        public IEnumerable<Property> Properties => members.Where(m => m is Property).Cast<Property>();
-        public IEnumerable<Field> Fields => members.Where(m => m is Field).Cast<Field>();
+        public IEnumerable<ClassMemberEntity> AllMembers => members;
+
+        public IEnumerable<Method> Methods => members.OfType<Method>();
+        public IEnumerable<Property> Properties => members.OfType<Property>();
+        public IEnumerable<Field> Fields => members.OfType<Field>();
 
         public void Add(IClassElement element)
         {
@@ -46,14 +48,25 @@ namespace Compiler.Stages.Parsing
             members.Add(method);
         }
 
-        public IClassElement Find(string name)
+        public IList<ClassMemberEntity> Find(string name)
         {
-            return members.Find(m => m.Name == name);
+            return members.FindAll(m => m.Name == name);
         }
 
-        public IClassElement Find<T>(string name) where T : ClassMemberEntity
+        public IList<ClassMemberEntity> Find<T>(string name) where T : ClassMemberEntity
         {
-            return members.Find(m => m is T && m.Name == name);
+            return members.FindAll(m => m is T && m.Name == name);
+        }
+
+        public IList<ClassMemberEntity> Find(string name, AccessModifier lowestAccessibilityLevel, bool isStatic)
+        {
+            var matchesStatic = (ClassMemberEntity m) => !isStatic || m.EntityModifiers.HasFlag(ClassEntityModifiers.Static);
+            var matchesAccessibilityLevel = (ClassMemberEntity m) => m.Name == name && m.AccessModifier >= lowestAccessibilityLevel;
+
+            return members
+                .Where(matchesStatic)
+                .Where(matchesAccessibilityLevel)
+                .ToList();
         }
 
         public bool Contains(string name)

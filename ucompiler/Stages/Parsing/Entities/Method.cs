@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Compiler.Stages.Tokenization;
 
 namespace Compiler.Stages.Parsing.Entities
@@ -18,12 +19,15 @@ namespace Compiler.Stages.Parsing.Entities
 
         public bool HasDeclaration(Token variable)
         {
-            return FindDeclaration(variable) is not null;
+            return FindDeclarations(variable) is not null;
         }
 
-        public INamedEntity FindDeclaration(Token token)
+        public IEnumerable<INamedEntity> FindDeclarations(Token token)
         {
-            return Parameters.Find(p => p.Name == token) ?? Class.FindDeclaration(token);
+            return Enumerable.Concat(
+                Parameters.FindAll(p => p.Name == token),
+                Class.FindDeclarations(token)
+            );
         }
 
         protected override void Init()

@@ -50,17 +50,15 @@ namespace Compiler
 
     public enum AccessModifier : byte
     {
-        Private, Public, Protected, Internal, None
+        Private = 0,
+        Protected = 1,
+        Internal = 2,
+        Public = 3,
     }
 
     public enum BinaryType
     {
         Executable, Library
-    }
-
-    public enum MemberAccessLimitation
-    {
-        Public, Protected, Private
     }
 
     public enum ExceptionType
@@ -129,12 +127,14 @@ namespace Compiler
         UnboundSemicolon,
         VoidTypeNotAllowed,
         EmptyExpression,
-        InvalidAssignment
+        InvalidAssignment,
+        AmbigiousIdentifier
     }
 
     public enum DeclarationForm
     {
-        Full, Short
+        Full, Short,
+        Property,
     }
 
     public enum ParsingPolicy

@@ -294,8 +294,8 @@ namespace Compiler
         {
             WriteLine("C:", indent);
             WriteNode(call.Callee, indent + 2);
-            WriteLine($"P (count: {call.ParamNodes.ToList().Count}):", indent + 1);
-            foreach (var param in call.ParamNodes)
+            WriteLine($"P (count: {call.ArgumentNodes.ToList().Count}):", indent + 1);
+            foreach (var param in call.ArgumentNodes)
             {
                 WriteNode(param, indent + 2);
             }

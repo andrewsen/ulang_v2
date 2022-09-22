@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Compiler.Logger;
 using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Types;
 using Compiler.Stages.Tokenization;
@@ -14,10 +15,10 @@ namespace Compiler.Stages.Semantics
         
         public TypeRegistry()
         {
-            FillPrimaryTypes();
+            UsePrimaryTypes();
         }
 
-        private void FillPrimaryTypes()
+        private void UsePrimaryTypes()
         {
             registry.Add(TYPE_BOOL, new PrimaryType(PrimaryType.FromString(TYPE_BOOL)));
             registry.Add(TYPE_BYTE, new PrimaryType(PrimaryType.FromString(TYPE_BYTE)));
@@ -36,7 +37,19 @@ namespace Compiler.Stages.Semantics
 
         public void AddClass(ClassEntity clazz)
         {
-            registry.Add(clazz.Name, new ClassType(clazz));
+            if (registry.ContainsKey(clazz.Name))
+            {
+                InfoProvider.AddError($"Class `{clazz.Name}` is already defined", ExceptionType.ClassRedefinition, clazz.DeclarationPosition);
+                InfoProvider.AddInfo(
+                    "previously defined here:",
+                    ExceptionType.AdditionalInfo,
+                    (registry[clazz.Name] as ClassEntity)?.DeclarationPosition ?? SourcePosition.None
+                );
+            }
+            else
+            {
+                registry.Add(clazz.Name, clazz);
+            }
         }
 
         public IType FindType(Token token)
@@ -44,11 +57,16 @@ namespace Compiler.Stages.Semantics
             return registry.GetValueOrDefault(token.Representation);
         }
 
-        public ClassType ResolveClass(List<Token> classPath)
+        public IType FindType(string type)
+        {
+            return registry.GetValueOrDefault(type);
+        }
+
+        public ClassEntity ResolveClass(List<Token> classPath)
         {
             var fullType = string.Join(".", classPath.Select(t => t.Representation));
 
-            return registry.GetValueOrDefault(fullType) as ClassType;
+            return registry.GetValueOrDefault(fullType) as ClassEntity;
         }
     }
 }

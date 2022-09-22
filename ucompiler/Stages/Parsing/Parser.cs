@@ -266,10 +266,11 @@ namespace Compiler.Stages.Parsing
         private Method ParsePropertyFunction(ClassMemberEntity entity, ITokenStream stream)
         {
             Method function = entity.Create<Method>();
+            function.DeclarationForm = DeclarationForm.Short;
 
             if (stream.Next() == BLOCK_O)
             {
-                ParseBlock(function.Scope, stream.Skip());
+                ParseBlock(function.Scope, stream.Skip(), reuseScope: true);
             }
             else
             {
@@ -342,15 +343,13 @@ namespace Compiler.Stages.Parsing
 
         private static ClassMemberEntity ReadClassEntity(ClassEntity clazz, ITokenStream stream)
         {
-            ClassMemberEntity entity = new();
-
-            //ParseAttribute(gStream);
-
-            //entry.AttributeList = boundAttributeList;
-            entity.AccessModifier = ReadAccessModifier(stream);
-            entity.DeclarationPosition = stream.Current.Position;
+            ClassMemberEntity entity = new()
+            {
+                AccessModifier = ReadAccessModifier(stream),
+                DeclarationPosition = stream.Current.Position,
+                Class = clazz
+            };
             entity.EntityModifiers |= ReadStatic(stream) | ReadConst(stream) | ReadNative(stream) /*| readOverride()*/ ;
-            entity.Class = clazz;
 
             //boundAttributeList.Clear();
 

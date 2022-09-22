@@ -28,7 +28,7 @@ namespace Compiler
                 .AddStage(new Tokenizer())
                 .AddStage(new Parser())
                 .AddStage(new AstPrinter())
-                .AddStage(new Analyzer())
+                .AddStage(new SemanticsAnalyzer())
                 //.AddStage(new Optimizer())
                 //.AddStage(new ModuleWriter())
                 .Compile();

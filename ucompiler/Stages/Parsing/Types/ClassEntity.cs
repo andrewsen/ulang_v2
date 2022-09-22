@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Compiler;
 using Compiler.Logger;
@@ -10,7 +11,7 @@ using Compiler.Stages.Tokenization;
 
 namespace Compiler.Stages.Parsing.Entities
 {
-    public class ClassEntity : ITopLevelEntity, IScope
+    public class ClassEntity : ITopLevelEntity, IScope, IType
     {
         public string Name { get; set; }
         public AccessModifier Scope { get; set; }
@@ -19,6 +20,10 @@ namespace Compiler.Stages.Parsing.Entities
         public AttributeList AttributeList { get; set; }
         public ClassSymbolTable SymbolTable { get; set; }
         public SourcePosition DeclarationPosition { get; set; }
+
+        public ClassEntity Class => this;
+
+        public DataType Type => DataType.Class;
 
         public ClassEntity(string name)
         {
@@ -59,9 +64,22 @@ namespace Compiler.Stages.Parsing.Entities
             return SymbolTable.Contains(variable.Representation);
         }
 
-        public INamedEntity FindDeclaration(Token token)
+        public IEnumerable<INamedEntity> FindDeclarations(Token token)
         {
-            return SymbolTable.Find(token.Representation) ?? Parent?.FindDeclaration(token); // FIXME: encapsulation to be implemented
+            return Enumerable.Concat(
+                SymbolTable.Find(token.Representation),
+                Parent?.FindDeclaration(token, AccessModifier.Protected, false) ?? Enumerable.Empty<INamedEntity>()
+            ); // FIXME: encapsulation to be implemented
+        }
+
+        protected IEnumerable<INamedEntity> FindDeclaration(Token token, AccessModifier lowestAccessibilityLevel, bool isStatic)
+        {
+            var parentLimitation = lowestAccessibilityLevel == AccessModifier.Private ? AccessModifier.Protected : lowestAccessibilityLevel;
+
+            return Enumerable.Concat(
+                SymbolTable.Find(token.Representation, lowestAccessibilityLevel, isStatic),
+                Parent?.FindDeclaration(token, parentLimitation, isStatic) ?? Enumerable.Empty<INamedEntity>()
+            ); // FIXME: encapsulation to be implemented
         }
 
         public void AddEntity(IClassElement classEntity)
@@ -83,9 +101,38 @@ namespace Compiler.Stages.Parsing.Entities
             }
         }
 
-        public IScope GetLimitedScope(MemberAccessLimitation restriction, bool isStaticScope)
+        public IScope GetLimitedScope(AccessModifier lowestAccessibilityLevel, bool isStaticScope)
         {
-            throw new NotImplementedException();
+            if (lowestAccessibilityLevel == AccessModifier.Private)
+            {
+                return this;
+            }
+            return new LimitedScope(this, lowestAccessibilityLevel, isStaticScope);
+        }
+
+        private class LimitedScope : IScope
+        {
+            private readonly AccessModifier lowestAccessibilityLevel;
+            private readonly bool isStaticScope;
+
+            public ClassEntity Class { get; }
+
+            public LimitedScope(ClassEntity clazz, AccessModifier lowestAccessibilityLevel, bool isStaticScope)
+            {
+                Class = clazz;
+                this.lowestAccessibilityLevel = lowestAccessibilityLevel;
+                this.isStaticScope = isStaticScope;
+            }
+
+            public IEnumerable<INamedEntity> FindDeclarations(Token token)
+            {
+                return Class.FindDeclaration(token, lowestAccessibilityLevel, isStaticScope);
+            }
+
+            public bool HasDeclaration(Token variable)
+            {
+                throw new NotImplementedException();
+            }
         }
     }
 }

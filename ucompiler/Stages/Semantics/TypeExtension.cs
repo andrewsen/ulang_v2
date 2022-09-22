@@ -13,11 +13,17 @@ public static class TypeExtension
 
     public static bool ExactlyMatches(this IType type, IType otherType)
     {
-        throw new NotImplementedException();
+        // Compare by reference here, should be reliable, but have to check
+        return type == otherType;
     }
 
     public static bool CanBeCastedTo(this IType type, IType otherType)
     {
-        throw new NotImplementedException();
+        if (type.ExactlyMatches(otherType))
+            return true;
+
+        if (TypeMatrices.ImplicitCastMatrix[(int)type.Type, (int)otherType.Type] != DataType.Null)
+            return true;
+        return false;
     }
 }

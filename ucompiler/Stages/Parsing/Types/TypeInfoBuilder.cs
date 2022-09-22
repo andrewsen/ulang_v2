@@ -13,14 +13,16 @@ namespace Compiler.Stages.Parsing.Types
         {
         }
 
-        public void AddClassPath(Token token)
+        public TypeInfoBuilder AddClassPath(Token token)
         {
             classPath.Add(token);
+            return this;
         }
 
-        public void AddDimension()
+        public TypeInfoBuilder AddDimension()
         {
             ++dimens;
+            return this;
         }
 
         public TypeInfo Build()

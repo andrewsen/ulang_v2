@@ -406,6 +406,7 @@ namespace Compiler
             { OperationType.Lower, ComparisonMatrix },
             { OperationType.MemberAccess, MemberAccessMatrix },
             { OperationType.Assign, AssignmentMatrix },
+            { OperationType.Cast, ImplicitCastMatrix },
         };
 
 

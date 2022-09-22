@@ -2,13 +2,17 @@ using System.Collections.Generic;
 using Compiler.Stages.Tokenization;
 using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Expressions;
+using System.Linq;
+using System;
+using Compiler.Logger;
 
 namespace Compiler.Stages.Parsing.Entities
 {
     public class CodeBlock : IExpression, IScope
     {
-        public ClassEntity ClassContext { get; set; }
-        public Method MethodContext { get; set; }
+        public ClassEntity Class { get; set; }
+        public Method MethodContext => FindMethodScope();
+
         public IScope Parent { get; set; }
         public List<Variable> Locals { get; } = new();
         public List<IExpression> Expressions { get; } = new();
@@ -19,23 +23,14 @@ namespace Compiler.Stages.Parsing.Entities
         {
             Position = position;
             Parent = scope;
-            ClassContext = classContext;
+            Class = classContext;
         }
 
         public CodeBlock(SourcePosition position, CodeBlock parent)
         {
             Position = position;
             Parent = parent;
-            ClassContext = parent.ClassContext;
-            MethodContext = parent.MethodContext;
-        }
-
-        public CodeBlock(SourcePosition position, IScope parent, ClassEntity context, Method methodContext)
-        {
-            Position = position;
-            Parent = parent;
-            ClassContext = context;
-            MethodContext = methodContext;
+            Class = parent.Class;
         }
 
         /// <summary>
@@ -45,12 +40,25 @@ namespace Compiler.Stages.Parsing.Entities
         /// <param name="variable">Variable to be checked</param>
         public bool HasDeclaration(Token variable)
         {
-            return FindDeclaration(variable) is not null;
+            return FindDeclarations(variable) is not null;
         }
 
-        public INamedEntity FindDeclaration(Token token)
+        public IEnumerable<INamedEntity> FindDeclarations(Token token)
         {
-            return Locals.Find(loc => loc.Name == token.Representation) ?? Parent.FindDeclaration(token);
+            return Enumerable.Concat(
+                Locals.FindAll(loc => loc.Name == token.Representation),
+                Parent.FindDeclarations(token));
+        }
+
+        private Method FindMethodScope()
+        {
+            if (Parent is Method method)
+                return method;
+            if (Parent is CodeBlock block)
+                return block.FindMethodScope();
+
+            InfoProvider.AddFatal("Could not find method owning the block of code", ExceptionType.InternalError, Position);
+            return null;
         }
     }
 }

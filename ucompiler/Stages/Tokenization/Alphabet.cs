@@ -108,5 +108,6 @@ namespace Compiler.Stages.Tokenization
         public const string TYPE_STRING = "string";
         public const string TYPE_OBJECT = "object";
         public const string TYPE_VOID = "void";
+        public const string SETTER_PARAMETER = "value";
     }
 }
