@@ -1,0 +1,31 @@
+
+
+class Test {
+    private int field = 0;
+    string test;
+
+    Test() 
+    {
+        var a: string;
+        val b = 54;
+        if (9 == b-4)
+        {
+            //Console.Write("Hello!");
+        }
+        
+        var c = (17 - b) * 8; 
+        
+        for (var cnt = 0; cnt < 4 + b; ++cnt)
+        {
+            if (cnt % 5 == 0)
+                break;
+            DoSomething(cnt, a);
+        }
+    }
+    
+    void DoSomething(int cnt, string title)
+    {
+        A.B.C.D.E = cnt;
+        A = B = C = D = cnt;
+    }
+}

@@ -30,10 +30,18 @@ public class ClassAnalyzer : AnalyzerBase
         foreach (var entity in clazz.SymbolTable.AllMembers)
         {
             Debug.Assert(entity.Type is null);
-            entity.Type = CreateTypeFromInfo(entity.TypeInfo, entity.DeclarationPosition);
+
+            if (entity is Constructor)
+            {
+                entity.Type = entity.Class;
+            }
+            else
+            {
+                entity.Type = CreateTypeFromInfo(entity.TypeInfo, entity.DeclarationPosition);
+            }
             if (entity is Method method)
             {
-                method.Type = CreateTypeFromInfo(method.TypeInfo, method.DeclarationPosition);
+                //method.Type = CreateTypeFromInfo(method.TypeInfo, method.DeclarationPosition);
                 foreach (var param in method.Parameters)
                 {
                     Debug.Assert(param.Type is null);
@@ -54,7 +62,11 @@ public class ClassAnalyzer : AnalyzerBase
         foreach (var method in clazz.SymbolTable.Methods)
             VerifyMethod(method);
 
-        methodQueue.AsParallel().ForAll(analyzer => analyzer.Verify());
+        //methodQueue.AsParallel().ForAll(analyzer => analyzer.Verify());
+        foreach (var analyzer in methodQueue)
+        {
+            analyzer.Verify();
+        }
     }
 
     private void VerifyField(Field field)

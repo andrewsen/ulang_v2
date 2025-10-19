@@ -5,6 +5,7 @@ using Compiler.Stages.Tokenization;
 using Compiler.Stages.Parsing;
 using Compiler.Stages.Semantics;
 using System.Threading.Tasks;
+using Compiler.Stages.CodeGeneration;
 
 namespace Compiler
 {
@@ -15,7 +16,7 @@ namespace Compiler
             Compiler compiler = new(new CompilerContext()
             {
                 OutInfoFile = args[1],
-                Sources = new List<string> { args[0] }
+                Sources = [args[0]]
             });
 
             InfoProvider.ErrorLimitReached += () =>
@@ -29,6 +30,7 @@ namespace Compiler
                 .AddStage(new Parser())
                 .AddStage(new AstPrinter())
                 .AddStage(new SemanticsAnalyzer())
+                .AddStage(new CodeGenerator())
                 //.AddStage(new Optimizer())
                 //.AddStage(new ModuleWriter())
                 .Compile();

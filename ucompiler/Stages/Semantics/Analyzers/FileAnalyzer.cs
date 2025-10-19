@@ -41,17 +41,21 @@ public class FileAnalyzer : AnalyzerBase
 
     public void InitializeMembersTypes()
     {
-        Parallel.ForEach(
-            classAnalyzers.AsParallel(),
-            analyzer => analyzer.AssignTypesInClassMembers()
-        );
+        // Parallel.ForEach(
+        //     classAnalyzers.AsParallel(),
+        //     analyzer => analyzer.AssignTypesInClassMembers()
+        // );
+        foreach (var analyzer in classAnalyzers)
+            analyzer.AssignTypesInClassMembers();
     }
 
     public void VerifyAndUpdateAst()
     {
-        Parallel.ForEach(
-            classAnalyzers.AsParallel(),
-            analyzer => analyzer.Verify()
-        );
+        // Parallel.ForEach(
+        //     classAnalyzers.AsParallel(),
+        //     analyzer => analyzer.Verify()
+        // );
+        foreach (var analyzer in classAnalyzers)
+            analyzer.Verify();
     }
 }

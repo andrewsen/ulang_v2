@@ -8,6 +8,7 @@ namespace Compiler.Stages.Parsing.Statements
     public class Continue : IExpression
     {
         public SourcePosition Position { get; }
+        public ILoop ParentLoop { get; set; }
 
         public Continue(SourcePosition position)
         {

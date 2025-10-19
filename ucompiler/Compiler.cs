@@ -4,15 +4,10 @@ using Compiler.Stages;
 
 namespace Compiler
 {
-    public class Compiler
+    public class Compiler(CompilerContext context)
     {
-        private readonly CompilerContext context;
+        private readonly CompilerContext context = context;
         private readonly List<ICompilationStage> stages = new();
-
-        public Compiler(CompilerContext context)
-        {
-            this.context = context;
-        }
 
         public void Compile()
         {

@@ -1,0 +1,520 @@
+File: test.mc2
+  Class: Test
+    at: 0:6
+  [
+    IsDefined: True
+    Has Parent:False
+    Scope:     Private
+  ]
+  {
+    Fields:
+      Field 'number'
+        at: 2:11
+      [
+        Type:     int
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Init expression:
+      Field 'a'
+        at: 3:4
+      [
+        Type:     Another
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Init expression:
+    Properties:
+    Methods:
+      Constructor 'Test'
+        at: 5:11
+      [
+        Type:     
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Declaration form: Full
+      Signature:
+        .ctor Test::Test ()
+      Params count: 0
+      {
+        at: 5:11
+        Has parent: True
+      Locals (count: 0):
+      Body:
+      {
+      }
+      Method 'fun'
+        at: 12:12
+      [
+        Type:     double
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Declaration form: Full
+      Signature:
+        double Test::fun (int x)
+      Params count: 1
+      {
+        at: 12:12
+        Has parent: True
+      Locals (count: 0):
+      Body:
+      {
+        Declaration:
+          at: 15:8
+          Variable:
+          Variable 'val'
+            at: 14:8
+          [
+            Type:       
+            IsAssigned: True
+            IsConst:    False
+            IsUsed:     False
+          ]
+          Init expression:
+            B: +
+             L:
+              T: x
+             R:
+              T: 4
+          Init expression:
+            B: +
+             L:
+              T: x
+             R:
+              T: 4
+        Declaration:
+          at: 16:8
+          Variable:
+          Variable 'res'
+            at: 15:8
+          [
+            Type:       double
+            IsAssigned: False
+            IsConst:    False
+            IsUsed:     False
+          ]
+          Init expression:
+          Init expression:
+            none
+        IfBlock:
+          at: 16:8
+          ConditionalPart:
+            at: 16:8
+          Condition:
+            B: >
+             L:
+              T: x
+             R:
+              T: 0
+          Body:
+            {
+              at: 16:18
+              Has parent: True
+            Locals (count: 0):
+            Body:
+            {
+              B: =
+               L:
+                T: res
+               R:
+                B: +
+                 L:
+                  C:
+                    T: fun
+                   P (count: 1):
+                    T: val
+                 R:
+                  T: x
+            }
+          ConditionalPart:
+            at: 19:13
+          Condition:
+            B: <
+             L:
+              T: x
+             R:
+              T: 0
+          Body:
+            {
+              at: 20:8
+              Has parent: True
+            Locals (count: 0):
+            Body:
+            {
+              B: =
+               L:
+                T: res
+               R:
+                T: 0
+            }
+        Has else: True
+          {
+            at: 24:8
+            Has parent: True
+          Locals (count: 0):
+          Body:
+          {
+            B: =
+             L:
+              T: res
+             R:
+              B: +
+               L:
+                T: res
+               R:
+                T: 1
+          }
+      }
+      Method 'testf'
+        at: 29:12
+      [
+        Type:     void
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Declaration form: Full
+      Signature:
+        void Test::testf ()
+      Params count: 0
+      {
+        at: 29:12
+        Has parent: True
+      Locals (count: 0):
+      Body:
+      {
+        Declaration:
+          at: 35:5
+          Variable:
+          Variable 'b'
+            at: 34:5
+          [
+            Type:       
+            IsAssigned: True
+            IsConst:    False
+            IsUsed:     False
+          ]
+          Init expression:
+            T: 23
+          Init expression:
+            T: 23
+        Declaration:
+          at: 36:5
+          Variable:
+          Variable 'c'
+            at: 35:5
+          [
+            Type:       
+            IsAssigned: True
+            IsConst:    False
+            IsUsed:     False
+          ]
+          Init expression:
+            T: 45
+          Init expression:
+            T: 45
+        Declaration:
+          at: 38:4
+          Variable:
+          Variable 'number'
+            at: 36:5
+          [
+            Type:       
+            IsAssigned: True
+            IsConst:    False
+            IsUsed:     False
+          ]
+          Init expression:
+            B: =
+             L:
+              T: b
+             R:
+              B: =
+               L:
+                T: c
+               R:
+                T: 34
+          Init expression:
+            B: =
+             L:
+              T: b
+             R:
+              B: =
+               L:
+                T: c
+               R:
+                T: 34
+      }
+  }
+  Class: Another
+    at: 41:6
+  [
+    IsDefined: True
+    Has Parent:False
+    Scope:     Private
+  ]
+  {
+    Fields:
+      Field 'PropTest'
+        at: 43:8
+      [
+        Type:     Test
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Init expression:
+    Properties:
+    Methods:
+      Constructor 'Another'
+        at: 45:8
+      [
+        Type:     
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Declaration form: Full
+      Signature:
+        .ctor Another::Another ()
+      Params count: 0
+      {
+        at: 45:8
+        Has parent: True
+      Locals (count: 0):
+      Body:
+      {
+      }
+      Method 'print'
+        at: 47:11
+      [
+        Type:     void
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Declaration form: Full
+      Signature:
+        void Another::print (string str)
+      Params count: 1
+      {
+        at: 47:11
+        Has parent: True
+      Locals (count: 0):
+      Body:
+      {
+        Declaration:
+          at: 50:5
+          Variable:
+          Variable 's'
+            at: 49:5
+          [
+            Type:       
+            IsAssigned: True
+            IsConst:    False
+            IsUsed:     False
+          ]
+          Init expression:
+            U: new
+             L:
+              C:
+                T: Sample
+               P (count: 1):
+                T: 42
+          Init expression:
+            U: new
+             L:
+              C:
+                T: Sample
+               P (count: 1):
+                T: 42
+        B: =
+         L:
+          B: .
+           L:
+            C:
+              B: .
+               L:
+                T: s
+               R:
+                T: GetOther
+             P (count: 0):
+           R:
+            T: PropTest
+         R:
+          U: new
+           L:
+            C:
+              T: Test
+             P (count: 0):
+      }
+      Method 'Func'
+        at: 53:11
+      [
+        Type:     void
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Declaration form: Full
+      Signature:
+        void Another::Func (byte b)
+      Params count: 1
+      {
+        at: 53:11
+        Has parent: True
+      Locals (count: 0):
+      Body:
+      {
+        Declaration:
+          at: 56:8
+          Variable:
+          Variable 'test'
+            at: 55:8
+          [
+            Type:       
+            IsAssigned: True
+            IsConst:    False
+            IsUsed:     False
+          ]
+          Init expression:
+            U: new
+             L:
+              C:
+                T: Test
+               P (count: 0):
+          Init expression:
+            U: new
+             L:
+              C:
+                T: Test
+               P (count: 0):
+        C:
+          B: .
+           L:
+            T: test
+           R:
+            T: fun
+         P (count: 1):
+          T: 3
+        While:
+          at: 60:8
+        Condition:
+          T: true
+        Body:
+          C:
+            T: print
+           P (count: 1):
+            T: "hello"
+        Has else: True
+          C:
+            T: print
+           P (count: 1):
+            T: "bye"
+      }
+      Method 'GetTest'
+        at: 66:11
+      [
+        Type:     Test
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Declaration form: Full
+      Signature:
+        Test Another::GetTest ()
+      Params count: 0
+      {
+        at: 66:11
+        Has parent: True
+      Locals (count: 0):
+      Body:
+      {
+        Return:
+          at: 68:5
+          U: new
+           L:
+            C:
+              T: Test
+             P (count: 0):
+      }
+  }
+  Class: Sample
+    at: 72:6
+  [
+    IsDefined: True
+    Has Parent:False
+    Scope:     Private
+  ]
+  {
+    Fields:
+    Properties:
+    Methods:
+      Constructor 'Sample'
+        at: 74:8
+      [
+        Type:     
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Declaration form: Full
+      Signature:
+        .ctor Sample::Sample (int a)
+      Params count: 1
+      {
+        at: 74:8
+        Has parent: True
+      Locals (count: 0):
+      Body:
+      {
+        C:
+          T: GetOther
+         P (count: 0):
+      }
+      Method 'GetOther'
+        at: 79:8
+      [
+        Type:     Another
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Declaration form: Full
+      Signature:
+        Another Sample::GetOther ()
+      Params count: 0
+      {
+        at: 79:8
+        Has parent: True
+      Locals (count: 0):
+      Body:
+      {
+        Return:
+          at: 81:2
+          U: new
+           L:
+            C:
+              T: Another
+             P (count: 0):
+      }
+  }
+

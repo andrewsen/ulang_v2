@@ -14,7 +14,7 @@ public static class TypeExtension
     public static bool ExactlyMatches(this IType type, IType otherType)
     {
         // Compare by reference here, should be reliable, but have to check
-        return type == otherType;
+        return type.Equals(otherType);
     }
 
     public static bool CanBeCastedTo(this IType type, IType otherType)

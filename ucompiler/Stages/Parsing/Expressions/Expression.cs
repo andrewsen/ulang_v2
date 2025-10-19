@@ -11,6 +11,8 @@ namespace Compiler.Stages.Parsing.Expressions
 
         public IType Type => RootNode.Type;
 
+        public static readonly Expression Empty = new(SourcePosition.None);
+
         public Expression(SourcePosition position)
         {
             Position = position;

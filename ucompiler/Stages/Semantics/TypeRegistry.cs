@@ -20,6 +20,7 @@ namespace Compiler.Stages.Semantics
 
         private void UsePrimaryTypes()
         {
+            registry.Add(TYPE_VOID, new PrimaryType(PrimaryType.FromString(TYPE_VOID)));
             registry.Add(TYPE_BOOL, new PrimaryType(PrimaryType.FromString(TYPE_BOOL)));
             registry.Add(TYPE_BYTE, new PrimaryType(PrimaryType.FromString(TYPE_BYTE)));
             registry.Add(TYPE_CHAR, new PrimaryType(PrimaryType.FromString(TYPE_CHAR)));

@@ -32,6 +32,13 @@ public class MethodAnalyzer : AnalyzerBase
         }
     }
 
+    private void WithLoopContext(ILoop loop, Action action)
+    {
+        loopStack.Push(loop);
+        action?.Invoke();
+        loopStack.Pop();
+    }
+
     private void VerifyExpression(IExpression expression, CodeBlock scope)
     {
         switch (expression)
@@ -84,9 +91,9 @@ public class MethodAnalyzer : AnalyzerBase
     {
         var methodReturnType = scope.MethodContext.Type;
 
-        if (returnExp.Expression.RootNode is null)
+        if (returnExp.Expression?.RootNode is null)
         {
-            returnExp.Expression.Type = typeRegistry.FindType(Alphabet.TYPE_VOID);
+            returnExp.Expression = new Expression(new VoidNode { Type = typeRegistry.FindType(Alphabet.TYPE_VOID) }, returnExp.Position);
         }
         else
         {
@@ -102,32 +109,69 @@ public class MethodAnalyzer : AnalyzerBase
 
     private void ProcessDoWhile(DoWhile doWhile, CodeBlock scope)
     {
-        throw new NotImplementedException();
+        WithLoopContext(doWhile, () => VerifyExpression(doWhile.Body, scope));
+
+        VerifyTypesMatch(typeRegistry.FindType(Alphabet.TYPE_BOOL), doWhile.Condition, scope);
     }
 
-    private void ProcessFor(For forExp, CodeBlock scope)
+    private void ProcessFor(For forExp, CodeBlock _)
     {
-        throw new NotImplementedException();
+        if (forExp.InitExpression is not null)
+        {
+            VerifyExpression(forExp.InitExpression, forExp.Scope);
+        }
+
+        if (forExp.Condition is not null)
+        {
+            AssignExpressionType(forExp.Condition, forExp.Scope);
+            VerifyTypesMatch(typeRegistry.FindType(Alphabet.TYPE_BOOL), forExp.Condition, forExp.Scope);
+        }
+
+        if (forExp.Iteration is not null)
+        {
+            AssignExpressionType(forExp.Iteration, forExp.Scope);
+        }
+
+        WithLoopContext(forExp, () => VerifyExpression(forExp.Body, forExp.Scope));
     }
 
     private void ProcessWhile(While whileExp, CodeBlock scope)
     {
-        throw new NotImplementedException();
+        VerifyTypesMatch(typeRegistry.FindType(Alphabet.TYPE_BOOL), whileExp.Condition, scope);
+        WithLoopContext(whileExp, () => VerifyExpression(whileExp.Body, scope));
     }
 
-    private void ProcessContinue(Continue continueExp, CodeBlock scope)
+    private void ProcessContinue(Continue continueExp, CodeBlock _)
     {
-        throw new NotImplementedException();
+        if (loopStack.Count == 0)
+        {
+            InfoProvider.AddError("`continue` is located outside of a loop", ExceptionType.ContinueOutsideLoop, continueExp.Position);
+        }
+        continueExp.ParentLoop = loopStack.Peek();
     }
 
-    private void ProcessBreak(Break breakExp, CodeBlock scope)
+    private void ProcessBreak(Break breakExp, CodeBlock _)
     {
-        throw new NotImplementedException();
+        if (loopStack.Count == 0)
+        {
+            InfoProvider.AddError("`continue` is located outside of a loop", ExceptionType.BreakOutsideLoop, breakExp.Position);
+        }
+        breakExp.ParentLoop = loopStack.Peek();
     }
 
     private void ProcessIf(IfBlock ifExp, CodeBlock scope)
     {
-        throw new NotImplementedException();
+        foreach (var conditionalPart in ifExp.ConditionBlockList)
+        {
+            AssignExpressionType(conditionalPart.Condition, scope);
+            VerifyTypesMatch(typeRegistry.FindType(Alphabet.TYPE_BOOL), conditionalPart.Condition, scope);
+            VerifyExpression(conditionalPart.Body, scope);
+        }
+
+        if (ifExp.ElsePart is not null)
+        {
+            VerifyExpression(ifExp.ElsePart, scope);
+        }
     }
 
     private void ProcessVariableDeclaration(VariableDeclaration declaration, CodeBlock scope)
@@ -155,6 +199,14 @@ public class MethodAnalyzer : AnalyzerBase
             {
                 declaration.Variable.Type = expr.Type;
             }
+            IExpressionNode assignNode = new BinaryOperation(OperationType.Assign)
+            {
+                Left = new IdentifierTerminal(declaration.Variable.Name, declaration.Variable),
+                Right = declaration.InitExptession.RootNode,
+                Type = declaration.Variable.Type
+            };
+
+            declaration.InitExptession.RootNode = assignNode;
         }
 
         if (declaration.Variable.Type is null)

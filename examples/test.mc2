@@ -1,0 +1,84 @@
+class Test
+{
+    public int number;
+    Another a;
+
+    public Test()
+    {
+        //a.PropTest.fun(3);
+        //var test = new Test[11];
+        //int[] arr = new int[10];
+    }
+
+    private double fun(int x)
+    {
+        var val = x + 4;
+        var res: double;
+        if(x > 0) {
+            res = fun(val) + x;
+        }
+        else if(x < 0)
+        {
+            res = 0;
+        }
+        else
+        {
+            res = res + 1;
+        }
+    }
+
+    private void testf()
+    {
+    	//int [] arr = new int[10];
+    	//arr[2] = 54;
+    	//int x = 1;// - 34 * 482;
+    	var b = 23;
+    	var c = 45;
+    	var number = b = c = 34;
+   		//double x = number + fun(4) * 4.3;
+    }
+}
+
+class Another
+{
+	public Test PropTest;
+
+	public Another(){}
+
+    public void print(string str)
+    {
+    	var s = new Sample(42);
+    	s.GetOther().PropTest = new Test(); //.testf();
+    }
+
+    public void Func(byte b)
+    {
+        var test = new Test();
+        test.fun(3);
+
+        //for(int i = 0; i < 10; ++i)
+
+        while(true)
+            print("hello");
+        else
+            print("bye");
+    }
+    
+    public Test GetTest()
+    {
+    	return new Test();
+    }
+}
+
+class Sample
+{
+	public Sample(int a)
+	{
+		GetOther();
+	}
+
+	public Another GetOther()
+	{
+		return new Another();
+	}
+}

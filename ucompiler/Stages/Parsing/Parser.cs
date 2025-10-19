@@ -25,7 +25,7 @@ namespace Compiler.Stages.Parsing
             }
 
             var streams = context.GetState<IEnumerable<ITokenStream>>();
-            List<FileNode> fileNodes = new();
+            List<FileNode> fileNodes = [];
             foreach (var stream in streams)
                 fileNodes.Add(ParseGlobalScope(stream));
 
@@ -419,6 +419,105 @@ namespace Compiler.Stages.Parsing
             return modifiers;
         }
 
+        /// <summary>
+        /// Parses a single statement within the provided <paramref name="parent"/> block and advances the token stream.
+        /// </summary>
+        /// <param name="parent">Owning block that supplies scope information for the statement.</param>
+        /// <param name="stream">Token stream positioned at the first token of the statement.</param>
+        /// <param name="allowEmptyExpression">True to permit empty expressions (e.g. loop bodies without statements).</param>
+        /// <returns>The parsed statement expression, or <see cref="Expression.Empty"/> when an empty expression is allowed.</returns>
+        private IExpression ParseStatement(CodeBlock parent, ITokenStream stream, bool allowEmptyExpression = false)
+        {
+            Token entryToken = stream.Current;
+
+            if (!(entryToken.IsIdentifier() || entryToken.IsSemicolon() || entryToken.IsOp() || entryToken.IsOneOf(TokenType.Delimiter, BLOCK_C)))
+            {
+                InfoProvider.AddError("Identifier, control keyword, type or block expected", ExceptionType.IllegalToken, stream.Current.Position);
+            }
+
+            IExpression expression = null;
+
+            switch (entryToken.Representation)
+            {
+                case IF:
+                    expression = ParseIfBlock(parent, stream);
+                    break;
+                case FOR:
+                    expression = ParseFor(parent, stream);
+                    break;
+                case WHILE:
+                    expression = ParseWhile(parent, stream);
+                    break;
+                case DO:
+                    expression = ParseDoWhile(parent, stream);
+                    break;
+                case BREAK:
+                    expression = ParseBreak(stream);
+                    break;
+                case CONTINUE:
+                    expression = ParseContinue(stream);
+                    break;
+                case SWITCH:
+                    throw new InternalException("Unimplemented yet");
+                case FOREACH:
+                    throw new InternalException("Unimplemented yet");
+                case VAR:
+                case VAL:
+                    expression = ParseDeclaration(parent, stream);
+                    break;
+                case RETURN:
+                    // TODO: Andrew Senko: Add control flow control (lol)
+                    expression = ParseReturn(parent, stream);
+                    break;
+                case BLOCK_O:
+                    expression = ParseBlock(parent, stream);
+                    break;
+                case BLOCK_C:
+                    stream.Skip();
+                    InfoProvider.AddError("Unbound block closure `}`", ExceptionType.UnboundBlockClosure, stream.Current.Position);
+                    break;
+                case ELSE:
+                    InfoProvider.AddError("Unbound `else` statement", ExceptionType.UnboundElse, stream.Current.Position);
+                    break;
+                case CASE:
+                    InfoProvider.AddError("Unbound `case` statement", ExceptionType.UnboundCase, stream.Current.Position);
+                    break;
+                case DEFATULT:
+                    InfoProvider.AddError("Unbound `default` statement", ExceptionType.UnboundDefault, stream.Current.Position);
+                    break;
+                default:
+                    if (stream.Is(SEMICOLON, TokenType.Semicolon))
+                    {
+                        if (!allowEmptyExpression)
+                        {
+                            InfoProvider.AddWarning("Unbound semicolon found", ExceptionType.UnboundSemicolon, stream.Current.Position);
+                            stream.Skip();
+                            break;
+                        }
+                        else
+                        {
+                            return Expression.Empty;
+                        }
+                    }
+                    else
+                    {
+                        expression = ParseExpression(stream);
+                        stream.Check(SEMICOLON, TokenType.Semicolon, ExceptionType.Brace);
+                        stream.Skip();
+                    }
+                    break;
+            }
+
+            return expression;
+        }
+
+        /// <summary>
+        /// Parses a delimited code block, consuming statements until the corresponding closing brace is reached.
+        /// </summary>
+        /// <param name="parent">Owning block providing scope for the statements inside the block.</param>
+        /// <param name="stream">Token stream positioned at the opening brace of the block.</param>
+        /// <param name="reuseScope">True to reuse the parent scope instead of creating a new block scope.</param>
+        /// <returns>The parsed <see cref="CodeBlock"/> containing zero or more statements.</returns>
         private CodeBlock ParseBlock(CodeBlock parent, ITokenStream stream, bool reuseScope = false)
         {
             CodeBlock block = reuseScope ? parent : new(stream.Current.Position, parent);
@@ -426,74 +525,13 @@ namespace Compiler.Stages.Parsing
 
             while (!stream.IsEof)
             {
-                Token entryToken = stream.Current;
-
-                if (!(entryToken.IsIdentifier() || entryToken.IsSemicolon() || entryToken.IsOp() || entryToken.IsOneOf(TokenType.Delimiter, BLOCK_C)))
+                if (stream.Is(BLOCK_C, TokenType.Delimiter))
                 {
-                    InfoProvider.AddError("Identifier, control keyword, type or block expected", ExceptionType.IllegalToken, stream.Current.Position);
+                    stream.Skip();
+                    break;
                 }
 
-                IExpression expression = null;
-
-                switch (entryToken.Representation)
-                {
-                    case IF:
-                        expression = ParseIfBlock(block, stream);
-                        break;
-                    case FOR:
-                        expression = ParseFor(block, stream);
-                        break;
-                    case WHILE:
-                        expression = ParseWhile(block, stream);
-                        break;
-                    case DO:
-                        expression = ParseDoWhile(block, stream);
-                        break;
-                    case BREAK:
-                        expression = ParseBreak(stream);
-                        break;
-                    case CONTINUE:
-                        expression = ParseContinue(stream);
-                        break;
-                    case SWITCH:
-                        throw new InternalException("Unimplemented yet");
-                    case FOREACH:
-                        throw new InternalException("Unimplemented yet");
-                    case VAR:
-                    case VAL:
-                        expression = ParseDeclaration(block, stream);
-                        break;
-                    case RETURN:
-                        // TODO: Andrew Senko: Add control flow control (lol)
-                        expression = ParseReturn(block, stream);
-                        break;
-                    case BLOCK_O:
-                        expression = ParseBlock(parent, stream);
-                        break;
-                    case BLOCK_C:
-                        stream.Skip();
-                        return block;
-                    case ELSE:
-                        InfoProvider.AddError("Unbound `else` statement", ExceptionType.UnboundElse, stream.Current.Position);
-                        break;
-                    case CASE:
-                        InfoProvider.AddError("Unbound `case` statement", ExceptionType.UnboundCase, stream.Current.Position);
-                        break;
-                    case DEFATULT:
-                        InfoProvider.AddError("Unbound `default` statement", ExceptionType.UnboundDefault, stream.Current.Position);
-                        break;
-                    default:
-                        if (stream.Is(SEMICOLON, TokenType.Semicolon))
-                        {
-                            InfoProvider.AddWarning("Unbound semicolon found", ExceptionType.UnboundSemicolon, stream.Current.Position);
-                            stream.Skip();
-                            break;
-                        }
-                        expression = ParseExpression(stream);
-                        stream.Check(SEMICOLON, TokenType.Semicolon, ExceptionType.Brace);
-                        stream.Skip();
-                        break;
-                }
+                IExpression expression = ParseStatement(block, stream);
 
                 if (expression is not null)
                     block.Expressions.Add(expression);
@@ -509,7 +547,7 @@ namespace Compiler.Stages.Parsing
                 var s when s.Is(BLOCK_O, TokenType.Delimiter) => ParseBlock(parent, stream),
                 var s when s.Is(BREAK) => ParseBreak(stream),
                 var s when s.Is(CONTINUE) => ParseContinue(stream),
-                _ => ParseExpression(stream)
+                _ => ParseStatement(parent, stream, true)
             };
         }
 
@@ -615,9 +653,9 @@ namespace Compiler.Stages.Parsing
 
             whileStatement.Body = ParseBlockOrStatement(parent, stream.Skip());
 
-            if (stream.IsNext(ELSE, TokenType.Identifier))
+            if (stream.Is(ELSE, TokenType.Identifier))
             {
-                whileStatement.ElsePart = ParseBlockOrStatement(parent, stream);
+                whileStatement.ElsePart = ParseBlockOrStatement(parent, stream.Skip());
             }
 
             return whileStatement;
@@ -668,10 +706,13 @@ namespace Compiler.Stages.Parsing
 
         private Return ParseReturn(CodeBlock parent, ITokenStream stream)
         {
-            Return returnStatement = new(stream.Current.Position, parent)
+            Return returnStatement = new(stream.Current.Position, parent);
+
+            if (!stream.IsNext(SEMICOLON, TokenType.Semicolon))
             {
-                Expression = ParseExpression(stream.Skip())
-            };
+                returnStatement.Expression = ParseExpression(stream);
+            }
+
             stream.Check(SEMICOLON, TokenType.Semicolon, ExceptionType.Brace);
             stream.Skip();
             // TODO: Should check for semicolon?
@@ -710,7 +751,7 @@ namespace Compiler.Stages.Parsing
             }
             stream.Check(SEMICOLON, TokenType.Semicolon, ExceptionType.SemicolonExpected);
             stream.Skip();
-            block.Locals.Add(localVar);
+            //block.Locals.Add(localVar);
             return new VariableDeclaration(stream.Current.Position, localVar, initExpression);
         }
 
@@ -852,7 +893,7 @@ namespace Compiler.Stages.Parsing
                 op = OperationBase.From(stream.Current) as BinaryOperation;
 
                 op.Left = childOp;
-                op.Right = new TypeNode(ParseType(stream.Skip()));
+                op.Right = new TypeTerminal(ParseType(stream.Skip()));
             }
 
             return op ?? childOp;

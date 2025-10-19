@@ -1,3 +1,4 @@
+using System.Linq;
 using Compiler.Stages.Parsing.Types;
 using Compiler.Stages.Tokenization;
 
@@ -5,9 +6,17 @@ namespace Compiler.Stages.Parsing.Expressions
 {
     public class TypeTerminal : Terminal
     {
-        public TypeTerminal(Token token, IType type) : base(token)
+        public TypeInfo TypeInfo { get; }
+     
+        // TODO: Handle class path properly
+        public TypeTerminal(TypeInfo typeInfo) : base(typeInfo.ClassPath.Last())
         {
-            Type = type;
+            TypeInfo = typeInfo;
         }
+
+        //public TypeTerminal(Token token, IType type) : base(token)
+        //{
+        //    Type = type;
+        //}
     }
 }

@@ -128,7 +128,11 @@ namespace Compiler
         VoidTypeNotAllowed,
         EmptyExpression,
         InvalidAssignment,
-        AmbigiousIdentifier
+        AmbigiousIdentifier,
+        ReturnTypeMismatch,
+        ContinueOutsideLoop,
+        BreakOutsideLoop,
+        UnboundBlockClosure
     }
 
     public enum DeclarationForm

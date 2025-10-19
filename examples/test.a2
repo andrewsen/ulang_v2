@@ -1,0 +1,158 @@
+.private Test {
+    .fields
+        0 : i32 -> number none .public
+        1 : Another -> a none .private
+    .end-fields
+
+    .public constructor  Test (Test this) {
+        .locals
+            0 : Test -> test
+        .end-locals
+        ldc_i32 11
+        newarr Test
+        ldloc test
+        stloc test
+        ldloc test
+    }
+
+    .private none double fun (Test this, i32 x) {
+        .locals
+            0 : i32 -> val
+            1 : double -> res
+        .end-locals
+        ldarg x
+        ldc_i32 4
+        add 
+        ldloc val
+        stloc val
+        ldloc val
+        ldarg x
+        ldc_i32 0
+        gt 
+        jfalse L_1
+        ldloc val
+        ldarg this
+        call double Test::fun (Test this, i32 x)
+        ldarg x
+        conv_f 
+        add 
+        ldloc res
+        stloc res
+        ldloc res
+        jfalse L_0
+L_1:
+        ldarg x
+        ldc_i32 0
+        gt 
+        jfalse L_2
+        ldc_f 0
+        ldloc res
+        stloc res
+        ldloc res
+        jfalse L_0
+L_2:
+        ldloc res
+        ldc_f 1
+        add 
+        ldloc res
+        stloc res
+        ldloc res
+L_0:
+    }
+
+    .private none void testf (Test this) {
+        .locals
+            0 : i32 -> b
+            1 : i32 -> c
+        .end-locals
+        ldc_i32 34
+        ldloc c
+        ldloc b
+        ldarg this
+        ldfld number
+        stfld number
+        ldfld number
+    }
+
+}
+
+.private Another {
+    .fields
+        0 : Test -> PropTest none .public
+    .end-fields
+
+    .public constructor  Another (Another this) {
+        .locals
+        .end-locals
+    }
+
+    .public none void print (Another this, string str) {
+        .locals
+            0 : Sample -> s
+        .end-locals
+        ldc_i32 42
+        newobj Sample .ctor Sample::Sample (Sample this, i32 a)
+        ldloc s
+        stloc s
+        ldloc s
+        newobj Test .ctor Test::Test (Test this)
+        ldloc s
+        call Another Sample::GetOther (Sample this)
+        ldfld PropTest
+        stfld PropTest
+        ldfld PropTest
+    }
+
+    .public none void Func (Another this, ui8 b) {
+        .locals
+            0 : Test -> test
+        .end-locals
+        newobj Test .ctor Test::Test (Test this)
+        ldloc test
+        stloc test
+        ldloc test
+        ldc_i32 3
+        ldloc test
+        call double Test::fun (Test this, i32 x)
+L_3:
+        ldc_bool true
+        jfalse L_5
+        ldc_str "hello"
+        ldarg this
+        call void Another::print (Another this, string str)
+        jmp L_3
+L_4:
+        ldc_str "bye"
+        ldarg this
+        call void Another::print (Another this, string str)
+L_5:
+    }
+
+    .public none Test GetTest (Another this) {
+        .locals
+        .end-locals
+        newobj Test .ctor Test::Test (Test this)
+        ret 
+    }
+
+}
+
+.private Sample {
+    .fields
+    .end-fields
+
+    .public constructor  Sample (Sample this, i32 a) {
+        .locals
+        .end-locals
+        ldarg this
+        call Another Sample::GetOther (Sample this)
+    }
+
+    .public none Another GetOther (Sample this) {
+        .locals
+        .end-locals
+        newobj Another .ctor Another::Another (Another this)
+        ret 
+    }
+
+}

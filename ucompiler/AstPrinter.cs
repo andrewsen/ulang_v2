@@ -1,21 +1,32 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Collections.Generic;
 using Compiler.Stages;
 using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Expressions;
 using Compiler.Stages.Parsing.Statements;
+using System.Text;
 
 namespace Compiler
 {
     public class AstPrinter : ICompilationStage
     {
+        CompilerContext context;
+
         public void Process(CompilerContext context)
         {
+            this.context = context;
             if (!context.HasState<IEnumerable<FileNode>>())
             {
                 Console.WriteLine("No AST. Nothing to print");
             }
+
+            if (context.OutInfoFile != null)
+            {
+                File.WriteAllText($"{context.OutInfoFile}.ast", "");
+            }
+
             var fileNodes = context.GetState<IEnumerable<FileNode>>();
             foreach (var fileNode in fileNodes)
             {
@@ -189,6 +200,9 @@ namespace Compiler
             WriteIExpression(forExp.Iteration, indent + 2);
             WriteLine("Body:", indent);
             WriteIExpression(forExp.Body, indent + 2);
+            WriteLine($"Has else: {forExp.ElsePart is not null}", indent);
+            if (forExp.ElsePart is not null)
+                WriteIExpression(forExp.ElsePart, indent + 2);
         }
 
         private void WriteIf(IfBlock ifExp, int indent)
@@ -234,6 +248,9 @@ namespace Compiler
             WriteIExpression(whileExp.Condition, indent + 2);
             WriteLine("Body:", indent);
             WriteIExpression(whileExp.Body, indent + 2);
+            WriteLine($"Has else: {whileExp.ElsePart is not null}", indent);
+            if (whileExp.ElsePart is not null)
+                WriteIExpression(whileExp.ElsePart, indent + 2);
         }
 
         private void WriteDoWhile(DoWhile doWhile, int indent)
@@ -263,7 +280,8 @@ namespace Compiler
         {
             WriteLine("Return:", indent);
             WriteLine($"at: {returnExp.Position.LineNumber}:{returnExp.Position.LinePosition}", indent + 2);
-            WriteExpression(returnExp.Expression, indent + 2);
+            if (returnExp.Expression is not null)
+                WriteExpression(returnExp.Expression, indent + 2);
         }
 
         private void WriteExpression(Expression exp, int indent)
@@ -342,8 +360,14 @@ namespace Compiler
 
         private void WriteLine(string message, int indent)
         {
-            Console.WriteLine(new string(' ', indent) + message);
+            var line = new string(' ', indent) + message;
+            Console.WriteLine(line);
+
+            var outFile = context?.OutInfoFile;
+            if (!string.IsNullOrEmpty(outFile))
+            {
+                File.AppendAllText($"{outFile}.ast", line + Environment.NewLine);
+            }
         }
     }
 }
-

@@ -80,6 +80,16 @@ public abstract class AnalyzerBase
 
     protected IExpressionNode AssignTerminalType(Terminal term, IScope scope)
     {
+        if (term is TypeTerminal typeTerminal)
+        {
+            term.Type = CreateTypeFromInfo(typeTerminal.TypeInfo, term.Token.Position);
+            return term;
+            //var type = typeRegistry.FindType(term.Token);
+            //if (type is not null)
+            //{
+            //    return new TypeTerminal(term.Token, type);
+            //}
+        }
         if (term.Token.IsIdentifier())
         {
             var identifiers = scope.FindDeclarations(term.Token)
@@ -96,12 +106,6 @@ public abstract class AnalyzerBase
                 {
                     InfoProvider.AddInfo($"\tdeclared here", ExceptionType.AdditionalInfo, identifier.DeclarationPosition);
                 }
-            }
-
-            var type = typeRegistry.FindType(term.Token);
-            if (type is not null)
-            {
-                return new TypeTerminal(term.Token, type);
             }
             InfoProvider.AddError($"Undeclared identifier `{term.Token}`", ExceptionType.UndeclaredIdentifier, term.Token.Position);
             return null;
@@ -146,7 +150,7 @@ public abstract class AnalyzerBase
 
         binOp.Left = AssignNodeType(binOp.Left, scope);
 
-        if (binOp.OperationType == OperationType.MemberAccess)
+        if (binOp.OperationType != OperationType.MemberAccess)
         {
             binOp.Right = AssignNodeType(binOp.Right, scope);
         }
@@ -192,7 +196,7 @@ public abstract class AnalyzerBase
 
     protected IScope GetScopeForMemberAccess(IExpressionNode node, IScope scope)
     {
-        bool isStaticScope = node is TypeNode;
+        bool isStaticScope = node is TypeTerminal;
 
         if (node.Type is ClassEntity clazz)
         {
@@ -203,6 +207,7 @@ public abstract class AnalyzerBase
             }
             return clazz.GetLimitedScope(AccessModifier.Public, isStaticScope);
         }
+        InfoProvider.AddError($"Can't resolve scope for member access", ExceptionType.InternalError, node.Token.Position);
         return null;
     }
 

@@ -13,6 +13,6 @@ namespace Compiler.Stages.Parsing.Expressions
 
         public INamedEntity Identifier { get; }
 
-        public new IType Type => Identifier.Type;
+        public override IType Type => Identifier.Type;
     }
 }

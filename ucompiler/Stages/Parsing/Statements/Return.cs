@@ -8,7 +8,7 @@ namespace Compiler.Stages.Parsing.Statements
     {
         public CodeBlock Parent { get; }
 
-        public Expression Expression { get; init; }
+        public Expression Expression { get; set; }
 
         public SourcePosition Position { get; }
 
