@@ -828,19 +828,62 @@ File: test.mc2
       {
         at: 94:8
         Has parent: True
-      Locals (count: 0):
-      Body:
-      {
-        C:
+      Locals (count: 1):
+        Variable 'b'
+          at: 96:8
+        [
+          Type:       
+          IsAssigned: True
+          IsConst:    True
+          IsUsed:     False
+        ]
+        Init expression:
           B: 
            L:
-            T: this
+            T: b
            R:
-            T: GetOther
-         P (count: 0):
+            T: 42
+      Body:
+      {
+        Declaration:
+          at: 97:8
+          Variable:
+          Variable 'b'
+            at: 96:8
+          [
+            Type:       
+            IsAssigned: True
+            IsConst:    True
+            IsUsed:     False
+          ]
+          Init expression:
+            B: 
+             L:
+              T: b
+             R:
+              T: 42
+          Init expression:
+            B: 
+             L:
+              T: b
+             R:
+              T: 42
+        B: =
+         L:
+          T: a
+         R:
+          B: -
+           L:
+            T: 3
+           R:
+            B: *
+             L:
+              T: b
+             R:
+              T: 7
       }
       Method 'Do'
-        at: 99:11
+        at: 100:11
       [
         Type:     void
         IsStatic: False
@@ -853,7 +896,7 @@ File: test.mc2
         void Sample::Do (Sample s)
       Params count: 2
       {
-        at: 99:11
+        at: 100:11
         Has parent: True
       Locals (count: 0):
       Body:
@@ -867,7 +910,7 @@ File: test.mc2
          P (count: 0):
       }
       Method 'GetOther'
-        at: 104:8
+        at: 105:8
       [
         Type:     Another
         IsStatic: False
@@ -880,13 +923,13 @@ File: test.mc2
         Another Sample::GetOther ()
       Params count: 1
       {
-        at: 104:8
+        at: 105:8
         Has parent: True
       Locals (count: 0):
       Body:
       {
         Return:
-          at: 106:2
+          at: 107:2
           C:
             T: Another
            P (count: 0):

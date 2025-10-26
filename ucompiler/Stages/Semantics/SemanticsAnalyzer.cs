@@ -45,6 +45,10 @@ public class SemanticsAnalyzer : ICompilationStage
 
         foreach (var fileAnalyzer in fileAnalyzers)
             fileAnalyzer.VerifyAndUpdateAst();
+
+        // Build SSA representation so later stages can operate on a side-effect free view of the program.
+        // var ssaTransformer = new SsaTransformer();
+        // var ssaModule = ssaTransformer.Transform(fileNodes);
+        // context.SetState(ssaModule);
     }
 }
-

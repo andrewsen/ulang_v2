@@ -94,7 +94,8 @@ class Sample
 {
 	public Sample(int a)
 	{
-        GetOther();
+        val b = 42;
+        a = 3 - b * 7;
 	}
 
     public void Do(Sample s)
