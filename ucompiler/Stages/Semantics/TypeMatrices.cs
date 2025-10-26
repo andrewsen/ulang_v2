@@ -357,6 +357,28 @@ namespace Compiler
             /*Clss*/ Null,
         };
 
+        /// <summary>
+        /// Allocation operation (new)
+        /// </summary>
+        public static readonly DataType[] NewVector = {
+            /*Char*/ Null,
+            /*UI08*/ Null,
+            /*SI08*/ Null,
+            /*UI16*/ Null,
+            /*SI16*/ Null,
+            /*UI32*/ Null,
+            /*SI32*/ Null,
+            /*UI64*/ Null,
+            /*SI64*/ Null,
+            /*F_64*/ Null,
+            /*Strn*/ Null,
+            /*Null*/ Null,
+            /*Bool*/ Null,
+            /*Void*/ Null,
+            /*Objt*/ Null,
+            /*Arry*/ Null,
+            /*Clss*/ Clss,
+        };
 
         /// <summary>
         /// Arithmetical increment, dectrement (++ --) and bitwise inversion (negation);
@@ -423,6 +445,7 @@ namespace Compiler
             { OperationType.Not, NotVector },
             { OperationType.UnaryMinus, UnaryMinusVector },
             { OperationType.UnaryPlus, UnaryPlusVector },
+            { OperationType.New, NewVector },
         };
     }
 }

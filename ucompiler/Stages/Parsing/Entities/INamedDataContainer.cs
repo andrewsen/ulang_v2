@@ -8,6 +8,8 @@ namespace Compiler.Stages.Parsing.Entities
     {
         ClassEntity Class { get; }
 
+        Method MethodScope { get; }
+
         bool HasDeclaration(Token variable);
 
         IEnumerable<INamedEntity> FindDeclarations(Token token);

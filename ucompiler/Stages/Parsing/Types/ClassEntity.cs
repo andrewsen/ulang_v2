@@ -13,10 +13,12 @@ namespace Compiler.Stages.Parsing.Entities
 {
     public class ClassEntity : ITopLevelEntity, IScope, IType
     {
-        public string Name { get; set; }
+        public Token Name { get; set; }
         public AccessModifier Scope { get; set; }
         public bool IsDefined { get; set; }
         public ClassEntity Parent { get; set; }
+
+        public Method MethodScope => null;
         public AttributeList AttributeList { get; set; }
         public ClassSymbolTable SymbolTable { get; set; }
         public SourcePosition DeclarationPosition { get; set; }
@@ -25,7 +27,7 @@ namespace Compiler.Stages.Parsing.Entities
 
         public DataType Type => DataType.Class;
 
-        public ClassEntity(string name)
+        public ClassEntity(Token name)
         {
             Name = name;
             IsDefined = false;
@@ -116,6 +118,8 @@ namespace Compiler.Stages.Parsing.Entities
             private readonly bool isStaticScope;
 
             public ClassEntity Class { get; }
+
+            public Method MethodScope => null;
 
             public LimitedScope(ClassEntity clazz, AccessModifier lowestAccessibilityLevel, bool isStaticScope)
             {

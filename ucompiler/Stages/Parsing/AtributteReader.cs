@@ -24,57 +24,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using Compiler.Stages.Tokenization;
 using Compiler.Logger;
+using Compiler.Stages.Parsing.Attributes;
 
 namespace Compiler.Stages.Parsing
 {
-    public struct AttributeData
-    {
-        internal DataType Type;
-        internal object Value;
-        internal bool IsOptional;
-        internal string Key;
-    }
-
-    class AttributeDataList : List<AttributeData>
-    {
-        public bool HasKey(string key) {
-            var keys = from a in this
-                       where a.Key == key
-                       select a;
-            return keys.Any();
-        }
-
-        public AttributeData GetData(string key) {
-            var keys = (from a in this
-                        where a.Key == key
-                        select a).ToList();
-            if (!keys.Any())
-                throw new IndexOutOfRangeException("No key " + key + " assigned");
-            return keys.First();
-        }
-
-        public AttributeData this[string key] {
-            get {
-                return GetData(key);
-            }
-        }
-    }
-
-    public struct AttributeObject
-    {
-        internal string Name;
-        internal bool Binded;
-        internal bool Compilable;
-        internal AttributeDataList Data;
-
-        public AttributeObject(string name, bool compilable) {
-            Name = name;
-            Binded = false;
-            Compilable = compilable;
-            Data = new AttributeDataList();
-        }
-    }
-
     public class AttributeList : List<AttributeObject>
     {
         public bool HasAttribute(string name) {
@@ -88,7 +41,7 @@ namespace Compiler.Stages.Parsing
             var keys = (from a in this
                         where a.Name == name
                         select a).ToList();
-            if (!keys.Any())
+            if (keys.Count == 0)
                 throw new IndexOutOfRangeException("No attribute " + name + " found");
             return keys.First();
         }
@@ -100,63 +53,78 @@ namespace Compiler.Stages.Parsing
         }
     }
 
+    public class AttributeBuilder
+    {
+        public string Name { get; set; }
+
+        public bool Bound { get; set; }
+
+        public bool Compilable { get; set; }
+
+        public AttributeDataList Data { get; set; } = [];
+
+        public AttributeObject Build() => new(Name, Bound, Compilable) { Data = Data };
+    }
+
     public class AttributeReader
     {
-        private ITokenStream ts;
-        private AttributeObject aobj = new AttributeObject();
+        private readonly ITokenStream ts;
 
-        internal AttributeReader(ITokenStream ts) {
-            this.ts = ts;
-        }
+        public AttributeReader(ITokenStream ts) => this.ts = ts;
 
-        public AttributeObject Read() {
-            aobj = read();
-            return aobj;
-        }
+        public AttributeObject Read()
+        {
+            AttributeBuilder aobj = new()
+            {
+                Bound = false,
+                Name = ts.Next()
+            };
 
-        private AttributeObject read() {
-            aobj.Binded = false;
-            aobj.Data = new AttributeDataList();
-
-            aobj.Name = ts.Next();
             if (!ts.Current.IsIdentifier())
                 InfoProvider.AddError("Wrong name `" + aobj.Name + "`", ExceptionType.AttributeException, ts.Current.Position);
             //throw new AttributeException(aobj.Name, "Wrong name");
             if (ts.IsNext(";")) // Like "RuntimeInternal;"
-                return aobj;
+                return aobj.Build();
             else if (ts.Is(":")) // Like "Debug:Log"
             {
-                do {
+                do
+                {
                     aobj.Name += ":" + ts.Next();
                     if (!ts.Current.IsIdentifier())
                         InfoProvider.AddError("Wrong name `" + aobj.Name + "`", ExceptionType.AttributeException, ts.Current.Position);
                 } while (ts.IsNext(":"));
                 //_ts.PushBack();
             }
-            if (!ts.Is("(")) {
-                aobj.Binded = true;
+            if (!ts.Is("("))
+            {
+                aobj.Bound = true;
                 ts.PushBack();
-                return aobj;
+                return aobj.Build();
             }
 
-            if (!ts.IsNext("(")) {
+            if (!ts.IsNext("("))
+            {
                 if (ts.IsNext(";"))
-                    return aobj;
-                aobj.Binded = true;
+                    return aobj.Build();
+                aobj.Bound = true;
                 ts.PushBack();
-                return aobj;
+                return aobj.Build();
             }
             //_ts.Next();
-            while (true) {
-                AttributeData ad = new AttributeData();
-                ad.IsOptional = false;
+            while (true)
+            {
+                AttributeData ad = new()
+                {
+                    IsOptional = false
+                };
 
                 var type = ts.Current.ConstType;
                 var val = ts.ToString();
 
                 if (ts.Current.IsIdentifier()) //For smth like @Attr(<Key>=<Value>)
                 {
-                    if (ts.IsNext("=")) {
+                    if (ts.IsNext("="))
+                    {
                         ad.IsOptional = true;
                         ad.Key = val;
                         val = ts.Next();
@@ -166,7 +134,8 @@ namespace Compiler.Stages.Parsing
                         ts.PushBack();
                 }
 
-                switch (type) {
+                switch (type)
+                {
                     case ConstantType.Bool:
                         ad.Value = bool.Parse(val);
                         ad.Type = DataType.Bool;
@@ -200,10 +169,10 @@ namespace Compiler.Stages.Parsing
 
             }
             if (ts.IsNext(";"))
-                return aobj;
-            aobj.Binded = true;
+                return aobj.Build();
+            aobj.Bound = true;
             ts.PushBack();
-            return aobj;
+            return aobj.Build();
         }
     }
 }

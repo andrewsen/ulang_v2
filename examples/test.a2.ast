@@ -42,7 +42,7 @@ File: test.mc2
       Declaration form: Full
       Signature:
         .ctor Test::Test ()
-      Params count: 0
+      Params count: 1
       {
         at: 5:11
         Has parent: True
@@ -50,8 +50,47 @@ File: test.mc2
       Body:
       {
       }
+      Method 'calc'
+        at: 12:11
+      [
+        Type:     int
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Declaration form: Full
+      Signature:
+        int Test::calc (int z, int b, int c)
+      Params count: 4
+      {
+        at: 12:11
+        Has parent: True
+      Locals (count: 0):
+      Body:
+      {
+        Return:
+          at: 14:8
+          B: -
+           L:
+            B: +
+             L:
+              T: z
+             R:
+              T: b
+           R:
+            B: *
+             L:
+              T: c
+             R:
+              B: .
+               L:
+                T: this
+               R:
+                T: number
+      }
       Method 'fun'
-        at: 12:12
+        at: 17:12
       [
         Type:     double
         IsStatic: False
@@ -62,18 +101,45 @@ File: test.mc2
       Declaration form: Full
       Signature:
         double Test::fun (int x)
-      Params count: 1
+      Params count: 2
       {
-        at: 12:12
+        at: 17:12
         Has parent: True
-      Locals (count: 0):
+      Locals (count: 2):
+        Variable 'val'
+          at: 19:8
+        [
+          Type:       
+          IsAssigned: True
+          IsConst:    False
+          IsUsed:     False
+        ]
+        Init expression:
+          B: 
+           L:
+            T: val
+           R:
+            B: +
+             L:
+              T: x
+             R:
+              T: 4
+        Variable 'res'
+          at: 20:8
+        [
+          Type:       double
+          IsAssigned: False
+          IsConst:    False
+          IsUsed:     False
+        ]
+        Init expression:
       Body:
       {
         Declaration:
-          at: 15:8
+          at: 20:8
           Variable:
           Variable 'val'
-            at: 14:8
+            at: 19:8
           [
             Type:       
             IsAssigned: True
@@ -81,22 +147,30 @@ File: test.mc2
             IsUsed:     False
           ]
           Init expression:
-            B: +
+            B: 
              L:
-              T: x
+              T: val
              R:
-              T: 4
+              B: +
+               L:
+                T: x
+               R:
+                T: 4
           Init expression:
-            B: +
+            B: 
              L:
-              T: x
+              T: val
              R:
-              T: 4
+              B: +
+               L:
+                T: x
+               R:
+                T: 4
         Declaration:
-          at: 16:8
+          at: 21:8
           Variable:
           Variable 'res'
-            at: 15:8
+            at: 20:8
           [
             Type:       double
             IsAssigned: False
@@ -107,9 +181,9 @@ File: test.mc2
           Init expression:
             none
         IfBlock:
-          at: 16:8
+          at: 21:8
           ConditionalPart:
-            at: 16:8
+            at: 21:8
           Condition:
             B: >
              L:
@@ -118,7 +192,7 @@ File: test.mc2
               T: 0
           Body:
             {
-              at: 16:18
+              at: 21:18
               Has parent: True
             Locals (count: 0):
             Body:
@@ -130,14 +204,18 @@ File: test.mc2
                 B: +
                  L:
                   C:
-                    T: fun
+                    B: 
+                     L:
+                      T: this
+                     R:
+                      T: fun
                    P (count: 1):
                     T: val
                  R:
                   T: x
             }
           ConditionalPart:
-            at: 19:13
+            at: 24:13
           Condition:
             B: <
              L:
@@ -146,7 +224,7 @@ File: test.mc2
               T: 0
           Body:
             {
-              at: 20:8
+              at: 25:8
               Has parent: True
             Locals (count: 0):
             Body:
@@ -159,7 +237,7 @@ File: test.mc2
             }
         Has else: True
           {
-            at: 24:8
+            at: 29:8
             Has parent: True
           Locals (count: 0):
           Body:
@@ -176,7 +254,7 @@ File: test.mc2
           }
       }
       Method 'testf'
-        at: 29:12
+        at: 34:12
       [
         Type:     void
         IsStatic: False
@@ -187,18 +265,68 @@ File: test.mc2
       Declaration form: Full
       Signature:
         void Test::testf ()
-      Params count: 0
+      Params count: 1
       {
-        at: 29:12
+        at: 34:12
         Has parent: True
-      Locals (count: 0):
+      Locals (count: 3):
+        Variable 'b'
+          at: 39:5
+        [
+          Type:       
+          IsAssigned: True
+          IsConst:    False
+          IsUsed:     False
+        ]
+        Init expression:
+          B: 
+           L:
+            T: b
+           R:
+            T: 23
+        Variable 'c'
+          at: 40:5
+        [
+          Type:       
+          IsAssigned: True
+          IsConst:    False
+          IsUsed:     False
+        ]
+        Init expression:
+          B: 
+           L:
+            T: c
+           R:
+            T: 45
+        Variable 'number'
+          at: 41:5
+        [
+          Type:       
+          IsAssigned: True
+          IsConst:    False
+          IsUsed:     False
+        ]
+        Init expression:
+          B: 
+           L:
+            T: number
+           R:
+            B: =
+             L:
+              T: b
+             R:
+              B: =
+               L:
+                T: c
+               R:
+                T: 34
       Body:
       {
         Declaration:
-          at: 35:5
+          at: 40:5
           Variable:
           Variable 'b'
-            at: 34:5
+            at: 39:5
           [
             Type:       
             IsAssigned: True
@@ -206,14 +334,22 @@ File: test.mc2
             IsUsed:     False
           ]
           Init expression:
-            T: 23
+            B: 
+             L:
+              T: b
+             R:
+              T: 23
           Init expression:
-            T: 23
+            B: 
+             L:
+              T: b
+             R:
+              T: 23
         Declaration:
-          at: 36:5
+          at: 41:5
           Variable:
           Variable 'c'
-            at: 35:5
+            at: 40:5
           [
             Type:       
             IsAssigned: True
@@ -221,14 +357,22 @@ File: test.mc2
             IsUsed:     False
           ]
           Init expression:
-            T: 45
+            B: 
+             L:
+              T: c
+             R:
+              T: 45
           Init expression:
-            T: 45
+            B: 
+             L:
+              T: c
+             R:
+              T: 45
         Declaration:
-          at: 38:4
+          at: 43:4
           Variable:
           Variable 'number'
-            at: 36:5
+            at: 41:5
           [
             Type:       
             IsAssigned: True
@@ -236,29 +380,37 @@ File: test.mc2
             IsUsed:     False
           ]
           Init expression:
-            B: =
+            B: 
              L:
-              T: b
+              T: number
              R:
               B: =
                L:
-                T: c
+                T: b
                R:
-                T: 34
+                B: =
+                 L:
+                  T: c
+                 R:
+                  T: 34
           Init expression:
-            B: =
+            B: 
              L:
-              T: b
+              T: number
              R:
               B: =
                L:
-                T: c
+                T: b
                R:
-                T: 34
+                B: =
+                 L:
+                  T: c
+                 R:
+                  T: 34
       }
   }
   Class: Another
-    at: 41:6
+    at: 46:6
   [
     IsDefined: True
     Has Parent:False
@@ -267,7 +419,7 @@ File: test.mc2
   {
     Fields:
       Field 'PropTest'
-        at: 43:8
+        at: 48:8
       [
         Type:     Test
         IsStatic: False
@@ -279,7 +431,7 @@ File: test.mc2
     Properties:
     Methods:
       Constructor 'Another'
-        at: 45:8
+        at: 50:8
       [
         Type:     
         IsStatic: False
@@ -290,16 +442,16 @@ File: test.mc2
       Declaration form: Full
       Signature:
         .ctor Another::Another ()
-      Params count: 0
+      Params count: 1
       {
-        at: 45:8
+        at: 50:8
         Has parent: True
       Locals (count: 0):
       Body:
       {
       }
       Method 'print'
-        at: 47:11
+        at: 52:11
       [
         Type:     void
         IsStatic: False
@@ -310,18 +462,34 @@ File: test.mc2
       Declaration form: Full
       Signature:
         void Another::print (string str)
-      Params count: 1
+      Params count: 2
       {
-        at: 47:11
+        at: 52:11
         Has parent: True
-      Locals (count: 0):
+      Locals (count: 1):
+        Variable 'w'
+          at: 57:8
+        [
+          Type:       
+          IsAssigned: True
+          IsConst:    False
+          IsUsed:     False
+        ]
+        Init expression:
+          B: 
+           L:
+            T: w
+           R:
+            C:
+              T: Wrapper
+             P (count: 0):
       Body:
       {
         Declaration:
-          at: 50:5
+          at: 58:8
           Variable:
-          Variable 's'
-            at: 49:5
+          Variable 'w'
+            at: 57:8
           [
             Type:       
             IsAssigned: True
@@ -329,41 +497,41 @@ File: test.mc2
             IsUsed:     False
           ]
           Init expression:
-            U: new
+            B: 
              L:
+              T: w
+             R:
               C:
-                T: Sample
-               P (count: 1):
-                T: 42
+                T: Wrapper
+               P (count: 0):
           Init expression:
-            U: new
+            B: 
              L:
+              T: w
+             R:
               C:
-                T: Sample
-               P (count: 1):
-                T: 42
-        B: =
-         L:
+                T: Wrapper
+               P (count: 0):
+        C:
           B: .
            L:
             C:
               B: .
                L:
-                T: s
+                B: .
+                 L:
+                  T: w
+                 R:
+                  T: sample
                R:
                 T: GetOther
              P (count: 0):
            R:
-            T: PropTest
-         R:
-          U: new
-           L:
-            C:
-              T: Test
-             P (count: 0):
+            T: GetTest
+         P (count: 0):
       }
       Method 'Func'
-        at: 53:11
+        at: 61:11
       [
         Type:     void
         IsStatic: False
@@ -374,18 +542,34 @@ File: test.mc2
       Declaration form: Full
       Signature:
         void Another::Func (byte b)
-      Params count: 1
+      Params count: 2
       {
-        at: 53:11
+        at: 61:11
         Has parent: True
-      Locals (count: 0):
+      Locals (count: 1):
+        Variable 'test'
+          at: 63:8
+        [
+          Type:       
+          IsAssigned: True
+          IsConst:    False
+          IsUsed:     False
+        ]
+        Init expression:
+          B: 
+           L:
+            T: test
+           R:
+            C:
+              T: Test
+             P (count: 0):
       Body:
       {
         Declaration:
-          at: 56:8
+          at: 64:8
           Variable:
           Variable 'test'
-            at: 55:8
+            at: 63:8
           [
             Type:       
             IsAssigned: True
@@ -393,14 +577,18 @@ File: test.mc2
             IsUsed:     False
           ]
           Init expression:
-            U: new
+            B: 
              L:
+              T: test
+             R:
               C:
                 T: Test
                P (count: 0):
           Init expression:
-            U: new
+            B: 
              L:
+              T: test
+             R:
               C:
                 T: Test
                P (count: 0):
@@ -413,12 +601,16 @@ File: test.mc2
          P (count: 1):
           T: 3
         While:
-          at: 60:8
+          at: 68:8
         Condition:
           T: true
         Body:
           C:
-            T: print
+            B: 
+             L:
+              T: this
+             R:
+              T: print
            P (count: 1):
             T: "hello"
         Has else: True
@@ -428,7 +620,7 @@ File: test.mc2
             T: "bye"
       }
       Method 'GetTest'
-        at: 66:11
+        at: 74:11
       [
         Type:     Test
         IsStatic: False
@@ -439,24 +631,178 @@ File: test.mc2
       Declaration form: Full
       Signature:
         Test Another::GetTest ()
-      Params count: 0
+      Params count: 1
       {
-        at: 66:11
+        at: 74:11
         Has parent: True
       Locals (count: 0):
       Body:
       {
         Return:
-          at: 68:5
-          U: new
+          at: 76:5
+          C:
+            T: Test
+           P (count: 0):
+      }
+  }
+  Class: Wrapper
+    at: 80:6
+  [
+    IsDefined: True
+    Has Parent:False
+    Scope:     Private
+  ]
+  {
+    Fields:
+      Field 'sample'
+        at: 82:11
+      [
+        Type:     Sample
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Init expression:
+    Properties:
+    Methods:
+      Method 'FunWrapper'
+        at: 84:11
+      [
+        Type:     void
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Declaration form: Full
+      Signature:
+        void Wrapper::FunWrapper ()
+      Params count: 1
+      {
+        at: 84:11
+        Has parent: True
+      Locals (count: 2):
+        Variable 'test'
+          at: 86:8
+        [
+          Type:       
+          IsAssigned: True
+          IsConst:    True
+          IsUsed:     False
+        ]
+        Init expression:
+          B: 
            L:
+            T: test
+           R:
             C:
               T: Test
              P (count: 0):
+        Variable 'x'
+          at: 87:8
+        [
+          Type:       
+          IsAssigned: True
+          IsConst:    True
+          IsUsed:     False
+        ]
+        Init expression:
+          B: 
+           L:
+            T: x
+           R:
+            T: 3
+      Body:
+      {
+        Declaration:
+          at: 87:8
+          Variable:
+          Variable 'test'
+            at: 86:8
+          [
+            Type:       
+            IsAssigned: True
+            IsConst:    True
+            IsUsed:     False
+          ]
+          Init expression:
+            B: 
+             L:
+              T: test
+             R:
+              C:
+                T: Test
+               P (count: 0):
+          Init expression:
+            B: 
+             L:
+              T: test
+             R:
+              C:
+                T: Test
+               P (count: 0):
+        Declaration:
+          at: 88:8
+          Variable:
+          Variable 'x'
+            at: 87:8
+          [
+            Type:       
+            IsAssigned: True
+            IsConst:    True
+            IsUsed:     False
+          ]
+          Init expression:
+            B: 
+             L:
+              T: x
+             R:
+              T: 3
+          Init expression:
+            B: 
+             L:
+              T: x
+             R:
+              T: 3
+        C:
+          B: .
+           L:
+            T: test
+           R:
+            T: calc
+         P (count: 3):
+          B: -
+           L:
+            T: 42
+           R:
+            T: x
+          T: 22
+          T: 33
+      }
+      Constructor 'Wrapper'
+        at: 80:6
+      [
+        Type:     
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   True
+      ]
+      Declaration form: Full
+      Signature:
+        .ctor Wrapper::Wrapper ()
+      Params count: 1
+      {
+        at: 80:6
+        Has parent: True
+      Locals (count: 0):
+      Body:
+      {
       }
   }
   Class: Sample
-    at: 72:6
+    at: 92:6
   [
     IsDefined: True
     Has Parent:False
@@ -467,7 +813,7 @@ File: test.mc2
     Properties:
     Methods:
       Constructor 'Sample'
-        at: 74:8
+        at: 94:8
       [
         Type:     
         IsStatic: False
@@ -478,19 +824,50 @@ File: test.mc2
       Declaration form: Full
       Signature:
         .ctor Sample::Sample (int a)
-      Params count: 1
+      Params count: 2
       {
-        at: 74:8
+        at: 94:8
         Has parent: True
       Locals (count: 0):
       Body:
       {
         C:
-          T: GetOther
+          B: 
+           L:
+            T: this
+           R:
+            T: GetOther
+         P (count: 0):
+      }
+      Method 'Do'
+        at: 99:11
+      [
+        Type:     void
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   False
+      ]
+      Declaration form: Full
+      Signature:
+        void Sample::Do (Sample s)
+      Params count: 2
+      {
+        at: 99:11
+        Has parent: True
+      Locals (count: 0):
+      Body:
+      {
+        C:
+          B: .
+           L:
+            T: this
+           R:
+            T: GetOther
          P (count: 0):
       }
       Method 'GetOther'
-        at: 79:8
+        at: 104:8
       [
         Type:     Another
         IsStatic: False
@@ -501,20 +878,38 @@ File: test.mc2
       Declaration form: Full
       Signature:
         Another Sample::GetOther ()
-      Params count: 0
+      Params count: 1
       {
-        at: 79:8
+        at: 104:8
         Has parent: True
       Locals (count: 0):
       Body:
       {
         Return:
-          at: 81:2
-          U: new
-           L:
-            C:
-              T: Another
-             P (count: 0):
+          at: 106:2
+          C:
+            T: Another
+           P (count: 0):
+      }
+      Constructor 'Sample'
+        at: 92:6
+      [
+        Type:     
+        IsStatic: False
+        IsConst:  False
+        IsNative: False
+        IsCtor:   True
+      ]
+      Declaration form: Full
+      Signature:
+        .ctor Sample::Sample ()
+      Params count: 1
+      {
+        at: 92:6
+        Has parent: True
+      Locals (count: 0):
+      Body:
+      {
       }
   }
 

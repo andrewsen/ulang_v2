@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Expressions;
 
@@ -9,12 +10,14 @@ public static class MethodExtensions
 {
     public static bool ExactlyMatchesArguments(this Method method, IList<IExpressionNode> typedArguments)
     {
-        if (method.Parameters.Count != typedArguments.Count)
+        var parameters = method.Parameters.SkipThis().ToList();
+
+        if (parameters.Count != typedArguments.Count)
             return false;
 
-        for (int i = 0; i < method.Parameters.Count; ++i)
+        for (int i = 0; i < parameters.Count; ++i)
         {
-            if (!method.Parameters[i].Type.ExactlyMatches(typedArguments[i].Type))
+            if (!parameters[i].Type.ExactlyMatches(typedArguments[i].Type))
                 return false;
         }
         return true;
@@ -22,14 +25,24 @@ public static class MethodExtensions
 
     public static bool MatchesArgumentsByCast(this Method method, IList<IExpressionNode> typedArguments)
     {
-        if (method.Parameters.Count != typedArguments.Count)
+        var parameters = method.Parameters.SkipThis().ToList();
+
+        if (parameters.Count != typedArguments.Count)
             return false;
 
-        for (int i = 0; i < method.Parameters.Count; ++i)
+        for (int i = 0; i < parameters.Count; ++i)
         {
-            if (!typedArguments[i].Type.CanBeCastedTo(method.Parameters[i].Type))
+            if (!typedArguments[i].Type.CanBeCastedTo(parameters[i].Type))
                 return false;
         }
         return true;
+    }
+
+    private static IEnumerable<Parameter> GetParameterListWithoutThis(Method method)
+    {
+        if (method.EntityModifiers.HasFlag(ClassEntityModifiers.Static))
+            return method.Parameters;
+
+        return method.Parameters.SkipThis();
     }
 }

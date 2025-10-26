@@ -69,7 +69,7 @@ public abstract class AnalyzerBase
             Terminal term => AssignTerminalType(term, scope),
             UnaryOperation unOp => AssignUnaryOperationType(unOp, scope),
             BinaryOperation binOp => AssignBinaryOperationType(binOp, scope),
-            FunctionCallOperation funcCall => AssignFunctionCallType(funcCall, scope),
+            FunctionCallOperation funcCall => AssignFunctionCallType<Method>(funcCall, scope, scope),
             _ => new Func<IExpressionNode>(() =>
             {
                 InfoProvider.AddError($"Unknown expression node type `{node.GetType().Name}`", ExceptionType.InternalError, node.Token.Position);
@@ -80,7 +80,7 @@ public abstract class AnalyzerBase
 
     protected IExpressionNode AssignTerminalType(Terminal term, IScope scope)
     {
-        if (term is TypeTerminal typeTerminal)
+        if (term is TypeTerminal typeTerminal && term.Type is null)
         {
             term.Type = CreateTypeFromInfo(typeTerminal.TypeInfo, term.Token.Position);
             return term;
@@ -92,12 +92,30 @@ public abstract class AnalyzerBase
         }
         if (term.Token.IsIdentifier())
         {
+            bool insertThis = false;
             var identifiers = scope.FindDeclarations(term.Token)
                 .Where(e => e is Field or Variable or Property)
                 .ToList();
+
+            if (identifiers.Count == 0 /* TODO: check if the method is not static*/)
+            {
+                identifiers = [.. scope.Class.FindDeclarations(term.Token).Where(e => e is Field or Property)];
+                insertThis = true;
+            }
+
             if (identifiers.Count == 1)
             {
-                return new IdentifierTerminal(term.Token, identifiers[0]);
+                var identifier = new IdentifierTerminal(term.Token, identifiers[0]);
+                if (!insertThis)
+                    return identifier;
+
+                var thisParam = scope.MethodScope.GetThis();
+                return new BinaryOperation(OperationType.MemberAccess)
+                {
+                    Type = identifier.Type,
+                    Left = new IdentifierTerminal(thisParam.Name, thisParam),
+                    Right = identifier,
+                };
             }
             else if (identifiers.Count > 1)
             {
@@ -107,6 +125,7 @@ public abstract class AnalyzerBase
                     InfoProvider.AddInfo($"\tdeclared here", ExceptionType.AdditionalInfo, identifier.DeclarationPosition);
                 }
             }
+
             InfoProvider.AddError($"Undeclared identifier `{term.Token}`", ExceptionType.UndeclaredIdentifier, term.Token.Position);
             return null;
         }
@@ -122,6 +141,9 @@ public abstract class AnalyzerBase
 
     protected IExpressionNode AssignUnaryOperationType(UnaryOperation unOp, IScope scope)
     {
+        if (unOp.OperationType == OperationType.New && unOp.Left is FunctionCallOperation)
+            return AssignNewObjExpressionType(unOp, scope);
+
         unOp.Left = AssignNodeType(unOp.Left, scope);
 
         var resultType = TypeMatrices.OperationVectorLUT[unOp.OperationType][(int)unOp.Left.Type.Type];
@@ -141,6 +163,46 @@ public abstract class AnalyzerBase
         unOp.Type = new PrimaryType(resultType);
 
         return unOp;
+    }
+
+    protected IExpressionNode AssignNewObjExpressionType(UnaryOperation unOp, IScope scope)
+    {
+        if (unOp.Left is not FunctionCallOperation functionCall)
+        {
+            InfoProvider.AddError("Constructor call is expected after `new` operator",
+                ExceptionType.IllegalType,
+                unOp.Token.Position);
+            return unOp;
+        }
+
+        if (functionCall.Type is null)
+        {
+            var ctorName = functionCall.Callee.Token;
+            var clazz = typeRegistry.ResolveClass([ctorName]);
+
+            if (clazz is null)
+                InfoProvider.AddError($"Undefined type `{ctorName}`", ExceptionType.UndefinedType, ctorName.Position);
+
+            AssignFunctionCallType<Constructor>(functionCall, scope, clazz);
+        }
+
+        if (functionCall.Type is null)
+        {
+            return unOp;
+        }
+
+        var allocationType = TypeMatrices.OperationVectorLUT[OperationType.New][(int)functionCall.Type.Type];
+        if (allocationType == DataType.Null)
+        {
+            InfoProvider.AddError($"`{unOp.Token}` operation can't be applied to an operand with the type `{functionCall.Type.Type}`",
+                ExceptionType.IllegalType,
+                unOp.Token.Position);
+        }
+
+        return new NewObjOperation(functionCall, unOp.Token);
+
+        //unOp.Type = functionCall.Type;
+        //return unOp;
     }
 
     protected IExpressionNode AssignBinaryOperationType(BinaryOperation binOp, IScope scope)
@@ -243,10 +305,19 @@ public abstract class AnalyzerBase
         return rootOp;
     }
 
-    protected IExpressionNode AssignFunctionCallType(FunctionCallOperation funcCall, IScope scope)
+    protected IExpressionNode AssignFunctionCallType<TCallee>(FunctionCallOperation funcCall, IScope scope, IScope calleeScope) where TCallee : Method
     {
         // TODO: Add indirect function call support
-        if (funcCall.Callee is not Terminal)
+        var calleeIdentifier = funcCall.Callee.Token;
+        bool insertThis = false;
+
+        if (funcCall.Callee is BinaryOperation memberCall && memberCall.OperationType == OperationType.MemberAccess)
+        {
+            memberCall.Left = AssignNodeType(memberCall.Left, scope);
+            calleeScope = memberCall.Left.Type as ClassEntity;
+            calleeIdentifier = memberCall.Right.Token;
+        }
+        else if (funcCall.Callee is not Terminal)
         {
             InfoProvider.AddError("Indirect function calls are not supported currently", ExceptionType.NotImplemented, funcCall.Callee.Token.Position);
         }
@@ -258,8 +329,8 @@ public abstract class AnalyzerBase
         funcCall.ArgumentNodes.Clear();
         typedArgs.ForEach(p => funcCall.ArgumentNodes.Add(p));
 
-        var foundMethods = scope.FindDeclarations(funcCall.Callee.Token)
-            .OfType<Method>()
+        var foundMethods = calleeScope.FindDeclarations(calleeIdentifier)
+            .OfType<TCallee>()
             .ToList();
 
         var methodsMatch = foundMethods.Where(m => m.ExactlyMatchesArguments(typedArgs)).ToList();
@@ -269,12 +340,18 @@ public abstract class AnalyzerBase
             methodsMatch = foundMethods.Where(m => m.MatchesArgumentsByCast(typedArgs)).ToList();
         }
 
+        if (methodsMatch.Count == 0)
+        {
+            methodsMatch = [.. scope.Class.FindDeclarations(calleeIdentifier).OfType<TCallee>()];
+            insertThis = true;
+        }
+
         if (methodsMatch.Count > 1)
         {
             InfoProvider.AddError(
-                $"Ambigious overload found on invocation {funcCall.Callee.Token}",
+                $"Ambigious overload found on invocation {calleeIdentifier}",
                 ExceptionType.AmbigiousOverload,
-                funcCall.Callee.Token.Position);
+                calleeIdentifier.Position);
             foreach (var overloadedMehod in methodsMatch)
             {
                 InfoProvider.AddInfo($"From here: {overloadedMehod.Signature}", ExceptionType.AdditionalInfo, overloadedMehod.DeclarationPosition);
@@ -285,10 +362,33 @@ public abstract class AnalyzerBase
         {
             funcCall.ResolvedCallee = m;
             funcCall.Type = m.Type;
+            if (funcCall.Callee is Terminal)
+            {
+                var callee = new IdentifierTerminal(funcCall.Callee.Token, m);
+                if (insertThis)
+                {
+                    var thisParam = scope.MethodScope.GetThis();
+                    funcCall.Callee = new BinaryOperation(OperationType.MemberAccess)
+                    {
+                        Type = funcCall.Type,
+                        Left = new IdentifierTerminal(thisParam.Name, thisParam),
+                        Right = callee,
+                    };
+                }
+                else
+                {
+                    funcCall.Callee = callee;
+                }
+            }
+            else if (funcCall.Callee is BinaryOperation b && b.OperationType == OperationType.MemberAccess)
+            {
+                b.Right = new IdentifierTerminal(b.Right.Token, m);
+            }
             return funcCall;
         }
 
         // No method found
+        InfoProvider.AddError($"Method not found", ExceptionType.MethodNotFound, funcCall.Token.Position);
         // TODO: Add some method stub to continue gracefully?
         return funcCall;
     }

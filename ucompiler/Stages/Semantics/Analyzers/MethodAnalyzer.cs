@@ -8,6 +8,7 @@ using Compiler.Logger;
 using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Expressions;
 using Compiler.Stages.Parsing.Statements;
+using Compiler.Stages.Parsing.Types;
 using Compiler.Stages.Semantics;
 using Compiler.Stages.Tokenization;
 
@@ -89,7 +90,7 @@ public class MethodAnalyzer : AnalyzerBase
 
     private void ProcessReturn(Return returnExp, CodeBlock scope)
     {
-        var methodReturnType = scope.MethodContext.Type;
+        var methodReturnType = scope.MethodScope.Type;
 
         if (returnExp.Expression?.RootNode is null)
         {

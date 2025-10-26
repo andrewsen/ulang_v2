@@ -4,7 +4,7 @@ namespace Compiler.Stages.Parsing.Entities
 {
     public interface ITopLevelEntity
     {
-        string Name { get; }
+        Token Name { get; }
         SourcePosition DeclarationPosition { get; }
     }
 }

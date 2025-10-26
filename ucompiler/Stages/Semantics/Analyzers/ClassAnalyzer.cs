@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using Compiler;
 using Compiler.Logger;
+using Compiler.Stages.Parsing.Attributes;
 using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Expressions;
 using Compiler.Stages.Parsing.Statements;
@@ -27,9 +28,29 @@ public class ClassAnalyzer : AnalyzerBase
 
     public void AssignTypesInClassMembers()
     {
+        var defaultCtors = clazz.SymbolTable.Methods.OfType<Constructor>().Where(ctor => ctor.Parameters.Count == 0).ToList();
+        if (defaultCtors.Count == 0)
+        {
+            Constructor defaultCtor = new()
+            {
+                Type = clazz,
+                Name = clazz.Name,
+                Class = clazz,
+                DeclarationForm = DeclarationForm.Full,
+                EntityModifiers = ClassEntityModifiers.Constructor,
+                AttributeList = [new GeneratedAttributeObject()],
+                AccessModifier = AccessModifier.Public,
+                Parameters = [],
+                DeclarationPosition = clazz.DeclarationPosition,
+                Scope = new CodeBlock(clazz.Name.Position, clazz, clazz)
+            };
+            clazz.SymbolTable.Add(defaultCtor);
+        }
+
         foreach (var entity in clazz.SymbolTable.AllMembers)
         {
-            Debug.Assert(entity.Type is null);
+            if (entity.Type == null)
+                Debug.Assert(entity.Type is null);
 
             if (entity is Constructor)
             {
@@ -41,14 +62,31 @@ public class ClassAnalyzer : AnalyzerBase
             }
             if (entity is Method method)
             {
-                //method.Type = CreateTypeFromInfo(method.TypeInfo, method.DeclarationPosition);
                 foreach (var param in method.Parameters)
                 {
                     Debug.Assert(param.Type is null);
                     param.Type = CreateTypeFromInfo(param.TypeInfo, param.DeclarationPosition);
                 }
+
+                if (!method.EntityModifiers.HasFlag(ClassEntityModifiers.Static))
+                {
+                    var thisToken = new Token()
+                    {
+                        Type = TokenType.Identifier,
+                        Representation = Alphabet.THIS,
+                        Position = method.DeclarationPosition
+                    };
+
+                    Parameter thisParam = new(thisToken.Position, new Parsing.Types.TypeInfo([clazz.Name], 0), thisToken)
+                    {
+                        Type = clazz
+                    };
+
+                    method.Parameters.Insert(0, thisParam);
+                }
             }
         }
+
     }
 
     public void Verify()
@@ -127,14 +165,14 @@ public class ClassAnalyzer : AnalyzerBase
     private void ConstructPropertySetter(Property property)
     {
         property.Setter.Type = typeRegistry.FindType(Alphabet.TYPE_VOID);
-        property.Getter.Name = $"{property.Name}$set".ToIdentifier(property.Setter.DeclarationPosition);
+        property.Setter.Name = $"{property.Name}$set".ToIdentifier(property.Setter.DeclarationPosition);
         property.Setter.DeclarationForm = DeclarationForm.Property;
-        property.Setter.Parameters = new ParameterList {
+        property.Setter.Parameters = [
             new Parameter(
                 property.Setter.DeclarationPosition,
                 property.TypeInfo,
                 Alphabet.SETTER_PARAMETER.ToIdentifier(property.Setter.DeclarationPosition)
             )
-        };
+        ];
     }
 }

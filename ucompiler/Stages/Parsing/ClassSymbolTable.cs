@@ -79,12 +79,22 @@ namespace Compiler.Stages.Parsing
             return members.Exists(m => m is T && m.Name == name);
         }
 
-        private void CheckfMemberAlreadyDefined(ClassMemberEntity field)
+        private void CheckfMemberAlreadyDefined(ClassMemberEntity member)
         {
-            if (members.Exists(m => m.Name == field.Name))
+            var duplicates = members.Where(m => m.Name == member.Name).ToList();
+            if (duplicates.Count != 0)
             {
-                IClassElement element = members.Find(f => f.Name == field.Name);
-                ReportAlreadyDefined(element);
+                if (duplicates.All(d => d is Method) && member is Method method)
+                {
+                    if (duplicates.Cast<Method>().Any(m => Method.SignatureEquals(m, method)))
+                    {
+                        ReportAlreadyDefined(member);
+                    }
+                }
+                else
+                {
+                    ReportAlreadyDefined(member);
+                }
             }
         }
 

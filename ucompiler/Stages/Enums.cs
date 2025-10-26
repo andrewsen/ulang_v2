@@ -150,7 +150,8 @@ namespace Compiler
     public enum ClassEntityModifiers
     {
         None, Const, Static, Native,
-        Constructor
+        Constructor,
+        Generated
     }
 
     [Flags]

@@ -4,6 +4,7 @@ using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Expressions;
 using System.Linq;
 using System;
+using System.Diagnostics;
 using Compiler.Logger;
 
 namespace Compiler.Stages.Parsing.Entities
@@ -11,9 +12,9 @@ namespace Compiler.Stages.Parsing.Entities
     public class CodeBlock : IExpression, IScope
     {
         public ClassEntity Class { get; set; }
-        public Method MethodContext => FindMethodScope();
 
         public IScope Parent { get; set; }
+        public Method MethodScope => Parent?.MethodScope;
         public List<Variable> Locals { get; } = new();
         public List<IExpression> Expressions { get; } = new();
 
@@ -24,6 +25,7 @@ namespace Compiler.Stages.Parsing.Entities
             Position = position;
             Parent = scope;
             Class = classContext;
+            Debug.Assert(Class is not null, "Class context must be assigned");
         }
 
         public CodeBlock(SourcePosition position, CodeBlock parent)
@@ -31,6 +33,7 @@ namespace Compiler.Stages.Parsing.Entities
             Position = position;
             Parent = parent;
             Class = parent.Class;
+            Debug.Assert(Class is not null, "Class context must be assigned");
         }
 
         /// <summary>
@@ -48,17 +51,6 @@ namespace Compiler.Stages.Parsing.Entities
             return Enumerable.Concat(
                 Locals.FindAll(loc => loc.Name == token.Representation),
                 Parent.FindDeclarations(token));
-        }
-
-        private Method FindMethodScope()
-        {
-            if (Parent is Method method)
-                return method;
-            if (Parent is CodeBlock block)
-                return block.FindMethodScope();
-
-            InfoProvider.AddFatal("Could not find method owning the block of code", ExceptionType.InternalError, Position);
-            return null;
         }
     }
 }

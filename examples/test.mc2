@@ -10,6 +10,11 @@ class Test
         //int[] arr = new int[10];
     }
 
+    public int calc(int z, int b, int c)
+    {
+        return z + b - c * this.number;
+    }
+
     private double fun(int x)
     {
         var val = x + 4;
@@ -47,8 +52,11 @@ class Another
 
     public void print(string str)
     {
-    	var s = new Sample(42);
-    	s.GetOther().PropTest = new Test(); //.testf();
+        //val idx = 42;
+    	//var s = new Sample(idx);
+    	//s.GetOther(); //.PropTest = new Test(); //.testf();
+        var w = new Wrapper();
+        w.sample.GetOther().GetTest();
     }
 
     public void Func(byte b)
@@ -70,12 +78,29 @@ class Another
     }
 }
 
+class Wrapper
+{
+    public Sample sample;
+
+    public void FunWrapper()
+    {
+        val test = new Test();
+        val x = 3;
+        test.calc(42 - x, 22, 33);
+    }
+}
+
 class Sample
 {
 	public Sample(int a)
 	{
-		GetOther();
+        GetOther();
 	}
+
+    public void Do(Sample s)
+    {
+        this.GetOther();
+    }
 
 	public Another GetOther()
 	{

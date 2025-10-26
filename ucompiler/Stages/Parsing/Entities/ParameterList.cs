@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Metadata.Ecma335;
 
 namespace Compiler.Stages.Parsing.Entities
 {
@@ -16,8 +19,13 @@ namespace Compiler.Stages.Parsing.Entities
 
         public override string ToString()
         {
-            var result = string.Join(", ", this);
+            var result = string.Join(", ", this.SkipThis());
             return result;
+        }
+
+        public IEnumerable<Parameter> SkipThis()
+        {
+            return this.Skip(1);
         }
     }
 }
