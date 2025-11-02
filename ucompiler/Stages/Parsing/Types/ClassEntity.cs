@@ -70,7 +70,7 @@ namespace Compiler.Stages.Parsing.Entities
         {
             return Enumerable.Concat(
                 SymbolTable.Find(token.Representation),
-                Parent?.FindDeclaration(token, AccessModifier.Protected, false) ?? Enumerable.Empty<INamedEntity>()
+                Parent?.FindDeclaration(token, AccessModifier.Protected, false) ?? []
             ); // FIXME: encapsulation to be implemented
         }
 
@@ -80,8 +80,13 @@ namespace Compiler.Stages.Parsing.Entities
 
             return Enumerable.Concat(
                 SymbolTable.Find(token.Representation, lowestAccessibilityLevel, isStatic),
-                Parent?.FindDeclaration(token, parentLimitation, isStatic) ?? Enumerable.Empty<INamedEntity>()
+                Parent?.FindDeclaration(token, parentLimitation, isStatic) ?? []
             ); // FIXME: encapsulation to be implemented
+        }
+
+        public IEnumerable<INamedEntity> FindDeclarationsInClassScope(Token token)
+        {
+            return FindDeclarations(token);
         }
 
         public void AddEntity(IClassElement classEntity)
@@ -136,6 +141,11 @@ namespace Compiler.Stages.Parsing.Entities
             public bool HasDeclaration(Token variable)
             {
                 throw new NotImplementedException();
+            }
+
+            public IEnumerable<INamedEntity> FindDeclarationsInClassScope(Token token)
+            {
+                return FindDeclarations(token);
             }
         }
     }

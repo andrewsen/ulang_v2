@@ -13,5 +13,7 @@ namespace Compiler.Stages.Parsing.Entities
         bool HasDeclaration(Token variable);
 
         IEnumerable<INamedEntity> FindDeclarations(Token token);
+
+        IEnumerable<INamedEntity> FindDeclarationsInClassScope(Token token);
     }
 }

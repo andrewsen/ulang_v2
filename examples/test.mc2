@@ -6,7 +6,8 @@ class Test
     public Test()
     {
         //a.PropTest.fun(3);
-        //var test = new Test[11];
+        var arr = new int[10];
+        arr[0] = arr[1] = 42;
         //int[] arr = new int[10];
     }
 
@@ -81,12 +82,18 @@ class Another
 class Wrapper
 {
     public Sample sample;
+    public static Sample staticSample;
 
-    public void FunWrapper()
+    public static void FunWrapper()
     {
         val test = new Test();
         val x = 3;
         test.calc(42 - x, 22, 33);
+    }
+
+    public static void TestWrapper()
+    {
+        FunWrapper();
     }
 }
 
@@ -100,11 +107,21 @@ class Sample
 
     public void Do(Sample s)
     {
-        this.GetOther();
+        Wrapper.staticSample = new Sample();
+        Wrapper.FunWrapper();
     }
 
 	public Another GetOther()
 	{
 		return new Another();
 	}
+}
+
+class Console
+{
+    //@RuntimeInternal
+    public static native void WriteLine(string line);
+
+    //@RuntimeInternal
+    public static native string ReadLine();
 }

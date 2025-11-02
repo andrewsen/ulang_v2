@@ -63,6 +63,13 @@ namespace Compiler.Stages.Semantics
             return registry.GetValueOrDefault(type);
         }
 
+        public IType ResolveType(List<Token> classPath)
+        {
+            var fullType = string.Join(".", classPath.Select(t => t.Representation));
+
+            return registry.GetValueOrDefault(fullType);
+        }
+
         public ClassEntity ResolveClass(List<Token> classPath)
         {
             var fullType = string.Join(".", classPath.Select(t => t.Representation));

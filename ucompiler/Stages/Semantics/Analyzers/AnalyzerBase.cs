@@ -1,4 +1,5 @@
 using System;
+using System.Dynamic;
 using System.Linq;
 using Compiler;
 using Compiler.Logger;
@@ -67,7 +68,10 @@ public abstract class AnalyzerBase
         return node switch
         {
             Terminal term => AssignTerminalType(term, scope),
+            NewObjOperation newObjOp => AssignNewObjExpressionType(newObjOp, scope),
+            NewArrayOperation newArrOp => AssignNewArrayExpressionType(newArrOp, scope),
             UnaryOperation unOp => AssignUnaryOperationType(unOp, scope),
+            BinaryOperation arrayOp when arrayOp.OperationType == OperationType.ArrayGet => AssignArrayOperationType(arrayOp, scope),
             BinaryOperation binOp => AssignBinaryOperationType(binOp, scope),
             FunctionCallOperation funcCall => AssignFunctionCallType<Method>(funcCall, scope, scope),
             _ => new Func<IExpressionNode>(() =>
@@ -97,9 +101,9 @@ public abstract class AnalyzerBase
                 .Where(e => e is Field or Variable or Property)
                 .ToList();
 
-            if (identifiers.Count == 0 /* TODO: check if the method is not static*/)
+            if (identifiers.Count == 0)
             {
-                identifiers = [.. scope.Class.FindDeclarations(term.Token).Where(e => e is Field or Property)];
+                identifiers = [.. scope.FindDeclarationsInClassScope(term.Token).Where(e => e is Field or Property)];
                 insertThis = true;
             }
 
@@ -125,6 +129,14 @@ public abstract class AnalyzerBase
                     InfoProvider.AddInfo($"\tdeclared here", ExceptionType.AdditionalInfo, identifier.DeclarationPosition);
                 }
             }
+            else
+            {
+                var resolvedType = typeRegistry.FindType(term.Token);
+                if (resolvedType is ClassEntity { } clazz)
+                {
+                    return new TypeTerminal(clazz, term.Token);
+                }
+            }
 
             InfoProvider.AddError($"Undeclared identifier `{term.Token}`", ExceptionType.UndeclaredIdentifier, term.Token.Position);
             return null;
@@ -141,9 +153,6 @@ public abstract class AnalyzerBase
 
     protected IExpressionNode AssignUnaryOperationType(UnaryOperation unOp, IScope scope)
     {
-        if (unOp.OperationType == OperationType.New && unOp.Left is FunctionCallOperation)
-            return AssignNewObjExpressionType(unOp, scope);
-
         unOp.Left = AssignNodeType(unOp.Left, scope);
 
         var resultType = TypeMatrices.OperationVectorLUT[unOp.OperationType][(int)unOp.Left.Type.Type];
@@ -165,44 +174,84 @@ public abstract class AnalyzerBase
         return unOp;
     }
 
-    protected IExpressionNode AssignNewObjExpressionType(UnaryOperation unOp, IScope scope)
+    private IExpressionNode AssignNewArrayExpressionType(NewArrayOperation newArrOp, IScope scope)
     {
-        if (unOp.Left is not FunctionCallOperation functionCall)
+        var typeName = typeRegistry.ResolveType([newArrOp.Left.Token]);
+
+        var size = AssignNodeType(newArrOp.Right, scope);
+        if (!TypesHelper.IsIntegerType(size.Type))
         {
-            InfoProvider.AddError("Constructor call is expected after `new` operator",
+            InfoProvider.AddError("Integer type expected for array initialization",
                 ExceptionType.IllegalType,
-                unOp.Token.Position);
-            return unOp;
+                size.Token.Position);
+            return newArrOp;
         }
 
-        if (functionCall.Type is null)
+        newArrOp.Left = new TypeTerminal(typeName, newArrOp.Left.Token);
+        newArrOp.Right = size;
+        newArrOp.Type = new ArrayType(typeName, 1);
+        return newArrOp;
+    }
+
+    protected IExpressionNode AssignNewObjExpressionType(NewObjOperation newOp, IScope scope)
+    {
+        // if (newOp.Callee is not FunctionCallOperation functionCall)
+        // {
+        //     InfoProvider.AddError("Constructor call is expected after `new` operator",
+        //         ExceptionType.IllegalType,
+        //         newOp.Token.Position);
+        //     return newOp;
+        // }
+
+        if (newOp.Type is null)
         {
-            var ctorName = functionCall.Callee.Token;
+            var ctorName = newOp.Callee.Token;
             var clazz = typeRegistry.ResolveClass([ctorName]);
 
             if (clazz is null)
                 InfoProvider.AddError($"Undefined type `{ctorName}`", ExceptionType.UndefinedType, ctorName.Position);
 
-            AssignFunctionCallType<Constructor>(functionCall, scope, clazz);
+            AssignFunctionCallType<Constructor>(newOp, scope, clazz);
         }
 
-        if (functionCall.Type is null)
+        if (newOp.Type is null)
         {
-            return unOp;
+            return newOp;
         }
 
-        var allocationType = TypeMatrices.OperationVectorLUT[OperationType.New][(int)functionCall.Type.Type];
+        var allocationType = TypeMatrices.OperationVectorLUT[OperationType.New][(int)newOp.Type.Type];
         if (allocationType == DataType.Null)
         {
-            InfoProvider.AddError($"`{unOp.Token}` operation can't be applied to an operand with the type `{functionCall.Type.Type}`",
+            InfoProvider.AddError($"`{newOp.Token}` operation can't be applied to an operand with the type `{newOp.Type.Type}`",
                 ExceptionType.IllegalType,
-                unOp.Token.Position);
+                newOp.Token.Position);
         }
 
-        return new NewObjOperation(functionCall, unOp.Token);
+        return newOp;
+    }
 
-        //unOp.Type = functionCall.Type;
-        //return unOp;
+    protected IExpressionNode AssignArrayOperationType(BinaryOperation arrayOp, IScope scope)
+    {
+        // <Left>[<Right>]
+        arrayOp.Left = AssignNodeType(arrayOp.Left, scope);
+        arrayOp.Right = AssignNodeType(arrayOp.Right, scope);
+
+        if (arrayOp.Left.Type is not ArrayType)
+        {
+            InfoProvider.AddError($"`{arrayOp.Left.Token}` must be an array`",
+                ExceptionType.IllegalType,
+                arrayOp.Left.Token.Position);
+        }
+
+        if (!TypesHelper.IsIntegerType(arrayOp.Right.Type))
+        {
+            InfoProvider.AddError($"`{arrayOp.Right.Token}` must be an integer`",
+                ExceptionType.IllegalType,
+                arrayOp.Right.Token.Position);
+        }
+
+        arrayOp.Type = (arrayOp.Left.Type as ArrayType).InnerType;
+        return arrayOp;
     }
 
     protected IExpressionNode AssignBinaryOperationType(BinaryOperation binOp, IScope scope)
@@ -212,13 +261,19 @@ public abstract class AnalyzerBase
 
         binOp.Left = AssignNodeType(binOp.Left, scope);
 
-        if (binOp.OperationType != OperationType.MemberAccess)
+        if (binOp.OperationType == OperationType.MemberAccess)
         {
-            binOp.Right = AssignNodeType(binOp.Right, scope);
+            binOp.Right = AssignNodeType(binOp.Right, GetScopeForMemberAccess(binOp.Left, scope));
+            if (binOp.Left is TypeTerminal)
+            {
+                return binOp.Right;
+            }
+            binOp.Type = binOp.Right.Type;
+            return binOp;
         }
         else
         {
-            binOp.Right = AssignNodeType(binOp.Right, GetScopeForMemberAccess(binOp.Left, scope));
+            binOp.Right = AssignNodeType(binOp.Right, scope);
         }
 
         var resultType = TypeMatrices.OperationMatrixLUT[binOp.OperationType][(int)binOp.Left.Type.Type, (int)binOp.Right.Type.Type];
@@ -342,7 +397,7 @@ public abstract class AnalyzerBase
 
         if (methodsMatch.Count == 0)
         {
-            methodsMatch = [.. scope.Class.FindDeclarations(calleeIdentifier).OfType<TCallee>()];
+            methodsMatch = [.. scope.FindDeclarationsInClassScope(calleeIdentifier).OfType<TCallee>()];
             insertThis = true;
         }
 
@@ -365,7 +420,7 @@ public abstract class AnalyzerBase
             if (funcCall.Callee is Terminal)
             {
                 var callee = new IdentifierTerminal(funcCall.Callee.Token, m);
-                if (insertThis)
+                if (insertThis && !m.EntityModifiers.HasFlag(ClassEntityModifiers.Static))
                 {
                     var thisParam = scope.MethodScope.GetThis();
                     funcCall.Callee = new BinaryOperation(OperationType.MemberAccess)
@@ -401,7 +456,11 @@ public abstract class AnalyzerBase
         }
         else if (node is BinaryOperation op)
         {
-            if (op.OperationType != OperationType.MemberAccess)
+            if (op.OperationType == OperationType.ArrayGet)
+            {
+                op.OperationType = OperationType.ArrayMutate;
+            }
+            else if (op.OperationType != OperationType.MemberAccess)
             {
                 InfoProvider.AddError($"`{op.Token}` can't be on a left side of assignment operator",
                     ExceptionType.InvalidAssignment,

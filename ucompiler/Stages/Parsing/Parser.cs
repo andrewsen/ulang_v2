@@ -49,9 +49,9 @@ namespace Compiler.Stages.Parsing
                 Token token = tokenStream.Current;
                 switch (token)
                 {
-                    case ATTR:
-                        //ParseAttribute(tokenStream);
-                        break;
+                    //case ATTR:
+                    //    ParseAttribute(tokenStream);
+                    //    break;
                     case IMPORT:
                         InfoProvider.AddFatal("Imports are not supported now", ExceptionType.UnexpectedToken, tokenStream.Current.Position);
                         ParseImport(tokenStream.Skip());
@@ -313,7 +313,10 @@ namespace Compiler.Stages.Parsing
             }
             else
             {
-                InfoProvider.AddError("Unexpected symbol", ExceptionType.UnexpectedToken, stream.Current.Position);
+                if (stream.Is(SEMICOLON) && entity.EntityModifiers.HasFlag(ClassEntityModifiers.Static | ClassEntityModifiers.Native))
+                    stream.Skip();
+                else
+                    InfoProvider.AddError("Unexpected symbol", ExceptionType.UnexpectedToken, stream.Current.Position);
             }
 
             return method;
@@ -932,8 +935,8 @@ namespace Compiler.Stages.Parsing
             IExpressionNode childOp = null;
             if (stream.Is(NEW))
             {
-                UnaryOperation newOp = OperationBase.From(stream.Current) as UnaryOperation;
-
+                //UnaryOperation newOp = OperationBase.From(stream.Current) as UnaryOperation;
+                var newToken = stream.Current;
                 stream.Skip();
                 // TODO: Cover arrays and nested types
                 IExpressionNode typeName = ParseIdentifierOrConstant(stream);
@@ -944,9 +947,16 @@ namespace Compiler.Stages.Parsing
                     InfoProvider.AddError("Constructor call or indexer expression expected after `new` operator", ExceptionType.UnexpectedOperation, stream.Current.Position);
                 }
 
-                newOp.Left = indexerOrCall;
-
-                op = newOp;
+                if (indexerOrCall is BinaryOperation indexer && indexer.OperationType == OperationType.ArrayGet)
+                {
+                    var newOp = new NewArrayOperation(typeName, indexer.Right, newToken);
+                    op = newOp;
+                }
+                else
+                {
+                    var newOp = new NewObjOperation(indexerOrCall as FunctionCallOperation, newToken);
+                    op = newOp;
+                }
             }
             else
             {
@@ -962,6 +972,7 @@ namespace Compiler.Stages.Parsing
 
                 if (ParseIndexerOrCall(stream, childOp) is OperationBase indexerOrCall)
                 {
+                    // FIXME: Potential issue for multidimentional arrays and call carrying
                     op = indexerOrCall;
                     continue;
                 }

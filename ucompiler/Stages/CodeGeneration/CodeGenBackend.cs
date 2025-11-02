@@ -159,7 +159,7 @@ public class CodeGenBackend : ICompilationStage
         ProcessGeneralExpression(forLoop.InitExpression, context);
 
         context.PutLabel(startLabel);
-        context.AddLoad(ProcessNode(forLoop.Condition.RootNode, context));
+        AddLoad(ProcessNode(forLoop.Condition.RootNode, context), context);
         context.JumpNotEquals(exitLabel);
 
         ProcessBlockOrExpression(forLoop.Body, context);
@@ -191,7 +191,7 @@ public class CodeGenBackend : ICompilationStage
 
         ProcessBlockOrExpression(doWhileLoop.Body, context);
 
-        context.AddLoad(ProcessNode(doWhileLoop.Condition.RootNode, context));
+        AddLoad(ProcessNode(doWhileLoop.Condition.RootNode, context), context);
         context.JumpEquals(startLabel);
 
         context.PutLabel(exitLabel);
@@ -216,7 +216,7 @@ public class CodeGenBackend : ICompilationStage
 
         context.PutLabel(startLabel);
 
-        context.AddLoad(ProcessNode(whileLoop.Condition.RootNode, context));
+        AddLoad(ProcessNode(whileLoop.Condition.RootNode, context), context);
         context.JumpNotEquals(exitLabel);
 
         ProcessBlockOrExpression(whileLoop.Body, context);
@@ -254,7 +254,7 @@ public class CodeGenBackend : ICompilationStage
         for (int i = 0; i < ifBlock.ConditionBlockList.Count; ++i)
         {
             var ifPart = ifBlock.ConditionBlockList[i];
-            context.AddLoad(ProcessNode(ifPart.Condition.RootNode, context));
+            AddLoad(ProcessNode(ifPart.Condition.RootNode, context), context);
             context.JumpNotEquals(nextLabel);
 
             ProcessBlockOrExpression(ifPart.Body, context);
@@ -293,7 +293,7 @@ public class CodeGenBackend : ICompilationStage
         if (ret.Expression is not null)
         {
             var lhs = ProcessNode(ret.Expression.RootNode, context);
-            context.AddLoad(lhs);
+            AddLoad(lhs, context);
         }
         context.AddReturn();
     }
@@ -314,6 +314,7 @@ public class CodeGenBackend : ICompilationStage
         }
         return node switch
         {
+            NewArrayOperation newArrOp => ParseNewArrayOperation(newArrOp, context),
             BinaryOperation binOp => ParseBinaryOperation(binOp, context),
             UnaryOperation unOp => ParseUnaryOperation(unOp, context, noDupForIncDec),
             FunctionCallOperation call => ParseCallOperation(call, context),
@@ -327,18 +328,27 @@ public class CodeGenBackend : ICompilationStage
         foreach (var paramNode in call.ArgumentNodes.Reverse())
         {
             var lhs = ProcessNode(paramNode, context);
-            context.AddLoad(lhs);
+            AddLoad(lhs, context);
         }
         if (call.Callee is BinaryOperation binary)
         {
             var lhs = ProcessNode(binary.Left, context);
-            context.AddLoad(lhs);
+            AddLoad(lhs, context);
         }
         if (call is NewObjOperation)
             context.AddNew(call.ResolvedCallee);
         else
             context.AddCall(call.ResolvedCallee);
         return call;
+    }
+
+    private IExpressionNode ParseNewArrayOperation(NewArrayOperation newArr, IRContext context)
+    {
+        var rhs = ProcessNode(newArr.Right, context);
+        AddLoad(rhs, context);
+        context.AddNewArray(newArr.Left as TypeTerminal);
+
+        return newArr;
     }
 
     private IExpressionNode ParseUnaryOperation(UnaryOperation unOp, IRContext context, bool noDupForIncDec = false)
@@ -361,7 +371,7 @@ public class CodeGenBackend : ICompilationStage
         if (incDec)
         {
             var lhs = ProcessNode(unOp.Left, context);
-            context.AddLoad(lhs);
+            AddLoad(lhs, context);
             if (unOp.OperationType == OperationType.PreInc || unOp.OperationType == OperationType.PreDec)
             {
                 context.AddOperation(unOp.OperationType);
@@ -377,7 +387,7 @@ public class CodeGenBackend : ICompilationStage
         {
             var lhs = ProcessNode(unOp.Left, context);
             context.AddOperation(unOp.OperationType, noDupForIncDec);
-            context.AddLoad(lhs);
+            AddLoad(lhs, context);
         }
         return unOp;
     }
@@ -390,13 +400,17 @@ public class CodeGenBackend : ICompilationStage
             context.AddCast(type);
             return binOp;
         }
+        else if (binOp.OperationType == OperationType.ArrayGet || binOp.OperationType == OperationType.ArrayMutate)
+        {
+            return binOp;
+        }
         else if (binOp.OperationType != OperationType.Assign)
         {
             var lhs = ProcessNode(binOp.Left, context);
-            context.AddLoad(lhs);
+            AddLoad(lhs, context);
 
             var rhs = ProcessNode(binOp.Right, context);
-            context.AddLoad(rhs);
+            AddLoad(rhs, context);
 
             context.AddOperation(binOp.OperationType);
             return binOp;
@@ -404,350 +418,51 @@ public class CodeGenBackend : ICompilationStage
         else
         {
             var rhs = ProcessNode(binOp.Right, context);
-            context.AddLoad(rhs);
+            AddLoad(rhs, context);
 
             var lhs = ProcessNode(binOp.Left, context);
-            context.AddAssignment(lhs);
+            AddAssignment(lhs, context);
             return lhs;
         }
     }
-}
 
-public class IRContext
-{
-    readonly private List<string> asm = [];
-    private readonly Stack<(IRLabel, IRLabel)> loopContext = [];
-    private int irLabelCounter = 0;
-
-    public IEnumerable<string> IR => asm;
-
-    public void AddOperation(OperationType operationType, bool noDupForIncDec = false)
+    private void AddAssignment(IExpressionNode node, IRContext context)
     {
-        switch (operationType)
+        if (node is not BinaryOperation binOp)
         {
-            case OperationType.MemberAccess:
-                break;
-            case OperationType.PreInc:
-            case OperationType.PostInc:
-                asm.Add("inc");
-                break;
-            case OperationType.PreDec:
-            case OperationType.PostDec:
-                asm.Add("dec");
-                break;
-            case OperationType.UnaryPlus:
-                break;
-            case OperationType.UnaryMinus:
-                asm.Add("neg");
-                break;
-            case OperationType.Add:
-                asm.Add("add");
-                break;
-            case OperationType.Sub:
-                asm.Add("sub");
-                break;
-            case OperationType.Mul:
-                asm.Add("mul");
-                break;
-            case OperationType.Div:
-                asm.Add("div");
-                break;
-            case OperationType.Mod:
-                asm.Add("mod");
-                break;
-            case OperationType.BinOr:
-                asm.Add("or");
-                break;
-            case OperationType.BinAnd:
-                asm.Add("and");
-                break;
-            case OperationType.Xor:
-                asm.Add("xor");
-                break;
-            case OperationType.Inv:
-                asm.Add("inv");
-                break;
-            case OperationType.ShiftLeft:
-                asm.Add("shl");
-                break;
-            case OperationType.ShiftRight:
-                asm.Add("shr");
-                break;
-            case OperationType.Not:
-                asm.Add("not");
-                break;
-            case OperationType.And:
-                asm.Add("and");
-                break;
-            case OperationType.Or:
-                asm.Add("or");
-                break;
-            case OperationType.Equals:
-                asm.Add("eq");
-                break;
-            case OperationType.NotEquals:
-                asm.Add("ne");
-                break;
-            case OperationType.GreaterEquals:
-                asm.Add("geq");
-                break;
-            case OperationType.LowerEquals:
-                asm.Add("leq");
-                break;
-            case OperationType.Greater:
-                asm.Add("ge");
-                break;
-            case OperationType.Lower:
-                asm.Add("le");
-                break;
-            // case OperationType.Cast:
-            //     break;
-            //case OperationType.ArrayGet:
-            //    break;
-            // case OperationType.ArrayMutate:
-            //     break;
-            // case OperationType.Getter:
-            //     break;
-            // case OperationType.Setter:
-            //     break;
-            // case OperationType.New:
-            //     break;
-            // case OperationType.NewObj:
-            //     break;
-            // case OperationType.NewArr:
-            //     break;
-            // case OperationType.Assign:
-            //     break;
-            // case OperationType.AssignAdd:
-            //     break;
-            // case OperationType.AssignSub:
-            //     break;
-            // case OperationType.AssignMul:
-            //     break;
-            // case OperationType.AssignDiv:
-            //     break;
-            // case OperationType.AssignMod:
-            //     break;
-            // case OperationType.AssignBinOr:
-            //     break;
-            // case OperationType.AssignBinAnd:
-            //     break;
-            // case OperationType.AssignXor:
-            //     break;
-            // case OperationType.AssignShiftLeft:
-            //     break;
-            // case OperationType.AssignShiftRight:
-            //     break;
-            // case OperationType.FunctionCall:
-            //     break;
-            // case OperationType.MemberAccess:
-            //     break;
-            default:
-                InfoProvider.AddError($"Unexpected operation `{operationType}`", ExceptionType.UnexpectedOperation, null);
-                break;
+            context.AddAssignment(node);
         }
-    }
+        else
+        {
+            if (binOp.OperationType == OperationType.ArrayGet || binOp.OperationType == OperationType.ArrayMutate)
+            {
+                var rhs = ProcessNode(binOp.Right, context);
+                AddLoad(rhs, context);
 
-    public void AddLoad(IExpressionNode lhs)
-    {
-        if (lhs is ConstantTerminal constTerm)
-        {
-            switch (constTerm.Type.Type)
-            {
-                case DataType.Char:
-                    asm.Add($"ld_char '{constTerm.Token}'");
-                    break;
-                case DataType.Bool:
-                    asm.Add($"ld_{constTerm.Token}");
-                    break;
-                case DataType.Double:
-                    asm.Add($"ld_f {constTerm.Token}");
-                    break;
-                case DataType.I8:
-                case DataType.I16:
-                case DataType.I32:
-                case DataType.I64:
-                    asm.Add($"ld_i {constTerm.Token}");
-                    break;
-                case DataType.UI8:
-                case DataType.UI16:
-                case DataType.UI32:
-                case DataType.UI64:
-                    asm.Add($"ld_i {constTerm.Token}");
-                    break;
-                case DataType.Null:
-                    asm.Add($"ld_null");
-                    break;
-                case DataType.String:
-                    asm.Add($"ld_str {constTerm.Token}");
-                    break;
-            }
-        }
-        else if (lhs is IdentifierTerminal identifier)
-        {
-            if (identifier.Identifier is Field f)
-            {
-                asm.Add($"ld_fld {f.Class.Name}::{f.Name}");
-            }
-            else if (identifier.Identifier is Parameter)
-            {
-                asm.Add($"ld_arg {identifier.Identifier.Name}");
-            }
-            else if (identifier.Identifier is Variable)
-            {
-                asm.Add($"ld_loc {identifier.Identifier.Name}");
-            }
-            else
-            {
-                InfoProvider.AddError($"Unexpected identifier type `{identifier.Token}`", ExceptionType.UnexpectedOperation, identifier.Token.Position);
+                var lhs = ProcessNode(binOp.Left, context);
+                AddLoad(lhs, context);
+                context.AddArraySet();
             }
         }
     }
 
-    public void AddAssignment(IExpressionNode lhs)
+    private void AddLoad(IExpressionNode node, IRContext context)
     {
-        if (lhs is IdentifierTerminal identifier)
+        if (node is not BinaryOperation binOp)
         {
-            if (identifier.Identifier is Field f)
+            context.AddLoad(node);
+        }
+        else
+        {
+            if (binOp.OperationType == OperationType.ArrayGet || binOp.OperationType == OperationType.ArrayMutate)
             {
-                asm.Add($"st_fld {f.Class.Name}::{f.Name}");
-            }
-            else if (identifier.Identifier is Parameter)
-            {
-                asm.Add($"st_arg {identifier.Identifier.Name}");
-            }
-            else if (identifier.Identifier is Variable)
-            {
-                asm.Add($"st_loc {identifier.Identifier.Name}");
-            }
-            else
-            {
-                InfoProvider.AddError($"Unexpected identifier type `{identifier.Token}`", ExceptionType.UnexpectedOperation, identifier.Token.Position);
+                var rhs = ProcessNode(binOp.Right, context);
+                AddLoad(rhs, context);
+
+                var lhs = ProcessNode(binOp.Left, context);
+                AddLoad(lhs, context);
+                context.AddArrayGet();
             }
         }
-    }
-
-    public void AddCall(Method callee)
-    {
-        asm.Add($"call {callee.Signature}");
-    }
-
-    public void AddReturn()
-    {
-        asm.Add("ret");
-    }
-
-    public IRLabel CreateLabel()
-    {
-        return new IRLabel(irLabelCounter++);
-    }
-
-    public void PutLabel(IRLabel label)
-    {
-        asm.Add($"{label.Name}");
-    }
-
-    public void PushLoopContext(IRLabel startLabel, IRLabel exitLabel)
-    {
-        loopContext.Push((startLabel, exitLabel));
-    }
-
-    public void PopLoopContext()
-    {
-        loopContext.Pop();
-    }
-
-    public void HandleBreak()
-    {
-        var label = loopContext.Peek().Item2;
-        Jump(label);
-    }
-
-    public void HandleContinue()
-    {
-        var label = loopContext.Peek().Item1;
-        Jump(label);
-    }
-
-    public void Jump(IRLabel label)
-    {
-        asm.Add($"jmp {label}");
-    }
-
-    public void JumpNotEquals(IRLabel label)
-    {
-        asm.Add($"jne {label}");
-    }
-
-    public void JumpEquals(IRLabel label)
-    {
-        asm.Add($"je {label}");
-    }
-
-    public void AddDup()
-    {
-        asm.Add("dup");
-    }
-
-    public void AddNew(Method callee)
-    {
-        asm.Add($"new {callee.Signature}");
-    }
-
-    public void AddCast(TypeTerminal type)
-    {
-        var dataType = type.Type.Type;
-        switch (dataType)
-        {
-            case DataType.Char:
-                asm.Add("conv chat");
-                break;
-            case DataType.UI8:
-                asm.Add("conv ui8");
-                break;
-            case DataType.UI16:
-                asm.Add("conv ui16");
-                break;
-            case DataType.UI32:
-                asm.Add("conv ui32");
-                break;
-            case DataType.UI64:
-                asm.Add("conv ui64");
-                break;
-            case DataType.I8:
-                asm.Add("conv i8");
-                break;
-            case DataType.I16:
-                asm.Add("conv i16");
-                break;
-            case DataType.I32:
-                asm.Add("conv i32");
-                break;
-            case DataType.I64:
-                asm.Add("conv i64");
-                break;
-            case DataType.Double:
-                asm.Add("conv double");
-                break;
-            case DataType.String:
-                asm.Add("conv string");
-                break;
-            case DataType.Bool:
-                asm.Add("conv bool");
-                break;
-            default:
-                InfoProvider.AddError($"Unsupported conversion to `{type.TypeInfo}`", ExceptionType.IllegalCast, type.Token.Position);
-                break;
-        }
-    }
-}
-
-public class IRLabel(int id)
-{
-    public string Name => $"IR_{id}";
-
-    public override string ToString()
-    {
-        return Name;
     }
 }

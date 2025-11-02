@@ -1,4 +1,5 @@
 using System.Linq;
+using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Types;
 using Compiler.Stages.Tokenization;
 
@@ -14,9 +15,9 @@ namespace Compiler.Stages.Parsing.Expressions
             TypeInfo = typeInfo;
         }
 
-        //public TypeTerminal(Token token, IType type) : base(token)
-        //{
-        //    Type = type;
-        //}
+        public TypeTerminal(IType type, Token token) : base(token)
+        {
+           Type = type;
+        }
     }
 }

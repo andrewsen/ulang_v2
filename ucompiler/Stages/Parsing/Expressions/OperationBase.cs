@@ -20,7 +20,7 @@ namespace Compiler.Stages.Parsing.Expressions
         public OperationType OperationType
         {
             get;
-            protected set;
+            set;
         }
         public IType Type { get; set; }
 

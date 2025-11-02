@@ -52,5 +52,10 @@ namespace Compiler.Stages.Parsing.Entities
                 Locals.FindAll(loc => loc.Name == token.Representation),
                 Parent.FindDeclarations(token));
         }
+        
+        public IEnumerable<INamedEntity> FindDeclarationsInClassScope(Token token)
+        {
+            return Class.FindDeclarations(token);
+        }
     }
 }

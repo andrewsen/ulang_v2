@@ -34,6 +34,11 @@ namespace Compiler.Stages.Parsing.Entities
             // );
             return Parameters.FindAll(p => p.Name == token);
         }
+        
+        public IEnumerable<INamedEntity> FindDeclarationsInClassScope(Token token)
+        {
+            return Class.FindDeclarations(token);
+        }
 
         public Parameter GetThis()
         {
