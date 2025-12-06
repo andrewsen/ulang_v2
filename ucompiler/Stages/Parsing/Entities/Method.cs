@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection.Metadata.Ecma335;
 using Compiler.Stages.Semantics.Extensions;
 using Compiler.Stages.Tokenization;
 
@@ -8,6 +9,9 @@ namespace Compiler.Stages.Parsing.Entities
 {
     public class Method : ClassMemberEntity, IScope
     {
+        private int localsCount = 0;
+        private readonly List<Variable> localVariables = [];
+
         public DeclarationForm DeclarationForm { get; set; }
         public ParameterList Parameters { get; set; }
 
@@ -16,9 +20,17 @@ namespace Compiler.Stages.Parsing.Entities
 
         public string Signature => $"{TypeInfo?.ToString() ?? ".ctor"} {Class.Name}::{Name} ({Parameters})";
 
-
+        public IEnumerable<Variable> LocalVariables => localVariables;
         public Method()
         {
+        }
+
+        public void InitIndexes()
+        {
+            for (int i = 0; i < Parameters.Count; ++i)
+            {
+                Parameters[i].Index = i;
+            }
         }
 
         public bool HasDeclaration(Token variable)
@@ -86,6 +98,12 @@ namespace Compiler.Stages.Parsing.Entities
             }
 
             return true;
+        }
+
+        public void AddLocal(Variable variable)
+        {
+            variable.Index = localsCount++;
+            localVariables.Add(variable);
         }
     }
 }

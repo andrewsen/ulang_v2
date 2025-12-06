@@ -31,7 +31,7 @@ namespace Compiler
                 .AddStage(new SemanticsAnalyzer())
                 .AddStage(new AstPrinter())
                 .AddStage(new CodeGenerator())
-                .AddStage(new CodeGenBackend())
+                .AddStage(new CodeGenAsmBackend())
                 //.AddStage(new Optimizer())
                 //.AddStage(new ModuleWriter())
                 .Compile();

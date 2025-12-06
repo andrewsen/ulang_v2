@@ -27,6 +27,9 @@ namespace Compiler.Stages.Parsing.Entities
 
         public DataType Type => DataType.Class;
 
+        // TODO: Support imported classes
+        public bool Imported => false;
+
         public ClassEntity(Token name)
         {
             Name = name;

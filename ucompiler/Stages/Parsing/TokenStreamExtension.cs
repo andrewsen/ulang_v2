@@ -1,7 +1,7 @@
 using System;
-using Compiler.Logger;
 using Compiler.Stages.Parsing.Types;
 using Compiler.Stages.Tokenization;
+using ucompiler.Logger;
 
 namespace Compiler.Stages.Parsing
 {

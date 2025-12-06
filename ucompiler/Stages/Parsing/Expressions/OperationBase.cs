@@ -23,6 +23,7 @@ namespace Compiler.Stages.Parsing.Expressions
             set;
         }
         public IType Type { get; set; }
+        public bool DiscardResult { get; set; }
 
         public OperationBase(OperationType type)
         {

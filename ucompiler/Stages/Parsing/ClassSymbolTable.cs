@@ -9,13 +9,25 @@ namespace Compiler.Stages.Parsing
 {
     public class ClassSymbolTable
     {
-        private readonly List<ClassMemberEntity> members = new();
+        private int staticFieldsCount;
+        private int fieldsCount;
+        private int staticMethodsCount;
+        private int methodsCount;
+        private readonly List<ClassMemberEntity> members = [];
 
         public IEnumerable<ClassMemberEntity> AllMembers => members;
 
         public IEnumerable<Method> Methods => members.OfType<Method>();
         public IEnumerable<Property> Properties => members.OfType<Property>();
         public IEnumerable<Field> Fields => members.OfType<Field>();
+
+        public ClassSymbolTable()
+        {
+            staticFieldsCount = 0;
+            fieldsCount = 0;
+            staticMethodsCount = 0;
+            methodsCount = 0;
+        }
 
         public void Add(IClassElement element)
         {
@@ -33,6 +45,14 @@ namespace Compiler.Stages.Parsing
         {
             // Checking if identifier exists
             CheckfMemberAlreadyDefined(field);
+            if (field.EntityModifiers.HasFlag(ClassEntityModifiers.Static))
+            {
+                field.Index = staticFieldsCount++;
+            }
+            else
+            {
+                field.Index = fieldsCount++;
+            }
             members.Add(field);
         }
 
@@ -45,6 +65,14 @@ namespace Compiler.Stages.Parsing
         public void AddMethod(Method method)
         {
             CheckfMemberAlreadyDefined(method);
+            if (method.EntityModifiers.HasFlag(ClassEntityModifiers.Static))
+            {
+                method.Index = staticMethodsCount++;
+            }
+            else
+            {
+                method.Index = methodsCount++;
+            }
             members.Add(method);
         }
 
@@ -60,13 +88,12 @@ namespace Compiler.Stages.Parsing
 
         public IList<ClassMemberEntity> Find(string name, AccessModifier lowestAccessibilityLevel, bool isStatic)
         {
-            var matchesStatic = (ClassMemberEntity m) => !isStatic || m.EntityModifiers.HasFlag(ClassEntityModifiers.Static);
-            var matchesAccessibilityLevel = (ClassMemberEntity m) => m.Name == name && m.AccessModifier >= lowestAccessibilityLevel;
+            bool matchesStatic(ClassMemberEntity m) => !isStatic || m.EntityModifiers.HasFlag(ClassEntityModifiers.Static);
+            bool matchesAccessibilityLevel(ClassMemberEntity m) => m.Name == name && m.AccessModifier >= lowestAccessibilityLevel;
 
-            return members
+            return [.. members
                 .Where(matchesStatic)
-                .Where(matchesAccessibilityLevel)
-                .ToList();
+                .Where(matchesAccessibilityLevel)];
         }
 
         public bool Contains(string name)

@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Compiler.Logger;
 using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Types;
 using Compiler.Stages.Tokenization;
+using ucompiler.Logger;
 using static Compiler.Stages.Tokenization.Alphabet;
 
 namespace Compiler.Stages.Semantics

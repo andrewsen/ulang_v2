@@ -39,8 +39,19 @@ class Test
     	//arr[2] = 54;
     	//int x = 1;// - 34 * 482;
     	var b = 23;
-    	var c = 45;
-    	var number = b = c = 34;
+        var c = b++;
+        c++;
+   		//double x = number + fun(4) * 4.3;
+    }
+
+    private void testpre()
+    {
+    	//int [] arr = new int[10];
+    	//arr[2] = 54;
+    	//int x = 1;// - 34 * 482;
+    	var b = 23;
+        var c = ++b;
+        ++c;
    		//double x = number + fun(4) * 4.3;
     }
 }

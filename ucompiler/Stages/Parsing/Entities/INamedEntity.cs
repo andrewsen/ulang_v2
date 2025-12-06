@@ -5,6 +5,7 @@ namespace Compiler.Stages.Parsing.Entities
 {
     public interface INamedEntity
     {
+        int Index { get; }
         AttributeList AttributeList { get; }
 
         Token Name { get; }

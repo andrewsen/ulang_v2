@@ -23,8 +23,8 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Globalization;
 using Compiler.Stages.Tokenization;
-using Compiler.Logger;
 using Compiler.Stages.Parsing.Attributes;
+using ucompiler.Logger;
 
 namespace Compiler.Stages.Parsing
 {

@@ -5,6 +5,7 @@ namespace Compiler.Stages.Parsing.Entities
 {
     public class ClassMemberEntity : IClassElement
     {
+        public int Index { get; set; } = -1;
         public AccessModifier AccessModifier { get; set; }
 
         public ClassEntityModifiers EntityModifiers { get; set; }
@@ -30,6 +31,7 @@ namespace Compiler.Stages.Parsing.Entities
         {
             T entity = new()
             {
+                Index = Index,
                 AttributeList = AttributeList,
                 Name = Name,
                 TypeInfo = TypeInfo,

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Compiler.Logger;
 using Compiler.Stages.Tokenization;
 using static Compiler.Stages.Tokenization.Alphabet;
 using Compiler;
@@ -10,6 +9,7 @@ using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Expressions;
 using Compiler.Stages.Parsing.Types;
 using Compiler.Stages.Parsing.Statements;
+using ucompiler.Logger;
 
 namespace Compiler.Stages.Parsing
 {

@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
-using Compiler.Logger;
 using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Semantics;
+using ucompiler.Logger;
 
 namespace Compiler.Stages.Semantics.Analyzers;
 

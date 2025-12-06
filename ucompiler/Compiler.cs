@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using Compiler.Logger;
 using Compiler.Stages;
+using ucompiler.Logger;
 
 namespace Compiler
 {

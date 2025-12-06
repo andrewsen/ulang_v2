@@ -10,5 +10,6 @@ namespace Compiler.Stages.Parsing.Expressions
         IType Type { get; set; }
 
         Token Token { get; }
+        bool DiscardResult { get; set; }
     }
 }

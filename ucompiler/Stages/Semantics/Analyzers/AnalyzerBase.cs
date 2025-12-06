@@ -54,6 +54,14 @@ public abstract class AnalyzerBase
         InfoProvider.AddError($"Type of the expression can't be casted to `{type}`", ExceptionType.IllegalType, expression.Position);
     }
 
+    protected void AnalyzeExpression(Expression expression, IScope scope, bool discardResult = false)
+    {
+        AssignExpressionType(expression, scope);
+
+        if (discardResult)
+            PropagateDiscardResult(expression);
+    }
+
     protected void AssignExpressionType(Expression expression, IScope scope)
     {
         if (expression.RootNode is null)
@@ -144,6 +152,12 @@ public abstract class AnalyzerBase
 
         if (term.Token.IsConstant())
         {
+            if (term.Type.Type == DataType.String)
+            {
+                var strings = CompilerContext.Context.GetState<UserStringsSet>();
+                var index = strings.PutString(term.Token);
+                return new StringConstantTerminal(term.Token, index);
+            }
             return new ConstantTerminal(term.Token);
         }
 
@@ -510,5 +524,11 @@ public abstract class AnalyzerBase
     {
         if (type.IsVoid())
             InfoProvider.AddError(message, ExceptionType.VoidTypeNotAllowed, position);
+    }
+
+    private void PropagateDiscardResult(Expression expression)
+    {
+        expression.DiscardResult = true;
+        expression.RootNode.DiscardResult = true;
     }
 }

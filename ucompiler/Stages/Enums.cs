@@ -45,7 +45,41 @@ namespace Compiler
 
     public enum DataType : byte
     {
-        Char, UI8, I8, UI16, I16, UI32, I32, UI64, I64, Double, String, Null, Bool, Void, Object, Array, Class, Unknown
+        Char, UI8, I8, UI16, I16, UI32, I32, UI64, I64, Double, Bool, String, Null, Void, Object, Array, Class, Unknown
+    }
+
+    public enum TypeInBlob : byte
+    {
+        LocalClass = DataType.Unknown + 1, // [LocalClass, ..localClassIdx]
+        ImportedClass, // TODO
+        Simple1DArray = 0xA0, // [Simple1DArray | DataType.Char .. DataType.String]
+        LocalClass1DArray = 0xB0, // [LocalClass1DArray, ..localClassIdx]
+        ImportedClass1DArray = 0xB1, // TODO
+        ArrayOfArrays = 0xC0, // [ArrayOfArrays | (count & 0xF), ..baseType]
+    }
+
+    public enum BlobType : byte
+    {
+        Data = 0,
+        FieldSignature,
+        MethodSignature,
+    }
+
+    public enum ModuleTableType : byte
+    {
+        RESERVED = 0,
+        CLASS = 0x01,
+        FIELD,
+        METHOD,
+        PROPERTY,
+        BYTECODE,
+        STRINGS,
+        US,
+        BLOB,
+        MODULE_REF,
+        CLASS_REF,
+        MEMBER_REF,
+        MISC = 0xFF
     }
 
     public enum AccessModifier : byte
@@ -59,6 +93,13 @@ namespace Compiler
     public enum BinaryType
     {
         Executable, Library
+    }
+
+    public enum ModuleFlags : ushort
+    {
+        Empty = 0,
+        IsExecutable = 0x1,
+        IsDebugBuild = 0x2,
     }
 
     public enum ExceptionType
@@ -132,7 +173,8 @@ namespace Compiler
         ReturnTypeMismatch,
         ContinueOutsideLoop,
         BreakOutsideLoop,
-        UnboundBlockClosure
+        UnboundBlockClosure,
+        EntrypointRedefinition
     }
 
     public enum DeclarationForm
@@ -279,5 +321,6 @@ namespace Compiler
         LABEL,
         CONV,
         LDC_BOOL,
+        LDC_F64,
     }
 }

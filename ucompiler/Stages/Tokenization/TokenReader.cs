@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Compiler.Logger;
+using ucompiler.Logger;
 
 namespace Compiler.Stages.Tokenization
 {

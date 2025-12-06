@@ -14,9 +14,10 @@ using Compiler.Stages.Tokenization;
 
 namespace Compiler.Stages.CodeGeneration;
 
-public class CodeGenBackend : ICompilationStage
+public class CodeGenAsmBackend : ICompilationStage
 {
     private CompilerContext context;
+    private IModuleContext moduleContext;
 
     public void Process(CompilerContext context)
     {
@@ -27,6 +28,7 @@ public class CodeGenBackend : ICompilationStage
         }
         var fileNodes = context.GetState<IEnumerable<FileNode>>();
 
+        //moduleContext = new ModuleContext(context);
         foreach (var file in fileNodes)
         {
             foreach (var entity in file.Children)
@@ -43,6 +45,7 @@ public class CodeGenBackend : ICompilationStage
 
     private void ProcessClass(ClassEntity clazz)
     {
+        //moduleContext.AddClass(clazz);
         foreach (var entity in clazz.SymbolTable.AllMembers)
         {
             switch (entity)
@@ -60,7 +63,7 @@ public class CodeGenBackend : ICompilationStage
 
     private void ProcessMethod(Method method)
     {
-        IRContext context = new();
+        IIRGenerator context = new BytecodeGenerator(null);
         ProcessScope(method.Scope, context);
 
         Console.WriteLine($"{method.Signature}");
@@ -75,7 +78,7 @@ public class CodeGenBackend : ICompilationStage
         Console.WriteLine("}");
     }
 
-    public void ProcessBlockOrExpression(IExpression expr, IRContext context)
+    public void ProcessBlockOrExpression(IExpression expr, IIRGenerator context)
     {
         if (expr is CodeBlock blk)
             ProcessScope(blk, context);
@@ -85,7 +88,7 @@ public class CodeGenBackend : ICompilationStage
             throw new NotImplementedException();
     }
 
-    private void ProcessScope(CodeBlock scope, IRContext context)
+    private void ProcessScope(CodeBlock scope, IIRGenerator context)
     {
         foreach(var item in scope.Expressions)
         {
@@ -93,7 +96,7 @@ public class CodeGenBackend : ICompilationStage
         }
     }
 
-    private void ProcessGeneralExpression(IExpression item, IRContext context)
+    private void ProcessGeneralExpression(IExpression item, IIRGenerator context)
     {
         switch (item)
         {
@@ -128,13 +131,13 @@ public class CodeGenBackend : ICompilationStage
         }
     }
 
-    private void ProcessVariableDeclaration(VariableDeclaration decl, IRContext context)
+    private void ProcessVariableDeclaration(VariableDeclaration decl, IIRGenerator context)
     {
         if (decl.InitExptession is not null)
             ProcessExpression(decl.InitExptession, context);
     }
 
-    private void ProcessFor(For forLoop, IRContext context)
+    private void ProcessFor(For forLoop, IIRGenerator context)
     {
         /*
         for (               load 0
@@ -171,7 +174,7 @@ public class CodeGenBackend : ICompilationStage
         context.PopLoopContext();
     }
 
-    private void ProcessDoWhile(DoWhile doWhileLoop, IRContext context)
+    private void ProcessDoWhile(DoWhile doWhileLoop, IIRGenerator context)
     {
         /*
         do          START:
@@ -198,7 +201,7 @@ public class CodeGenBackend : ICompilationStage
         context.PopLoopContext();
     }
 
-    private void ProcessWhile(While whileLoop, IRContext context)
+    private void ProcessWhile(While whileLoop, IIRGenerator context)
     {
         /*
                     START:
@@ -227,7 +230,7 @@ public class CodeGenBackend : ICompilationStage
         context.PopLoopContext();
     }
 
-    private void ProcessIf(IfBlock ifBlock, IRContext context)
+    private void ProcessIf(IfBlock ifBlock, IIRGenerator context)
     {
         /*
         if(a)           load a
@@ -278,17 +281,17 @@ public class CodeGenBackend : ICompilationStage
         }
     }
 
-    private void ProcessContinue(IRContext context)
+    private void ProcessContinue(IIRGenerator context)
     {
         context.HandleContinue();
     }
 
-    private void ProcessBreak(IRContext context)
+    private void ProcessBreak(IIRGenerator context)
     {
         context.HandleBreak();
     }
 
-    private void ProcessReturn(Return ret, IRContext context)
+    private void ProcessReturn(Return ret, IIRGenerator context)
     {
         if (ret.Expression is not null)
         {
@@ -298,14 +301,14 @@ public class CodeGenBackend : ICompilationStage
         context.AddReturn();
     }
 
-    private void ProcessExpression(Expression expression, IRContext context)
+    private void ProcessExpression(Expression expression, IIRGenerator context)
     {
         bool noDupForIncDec = expression.RootNode is UnaryOperation unary
             && new OperationType[] { OperationType.PreInc, OperationType.PreDec, OperationType.PostInc, OperationType.PostDec }.Contains(unary.OperationType);
         ProcessNode(expression.RootNode, context, noDupForIncDec);
     }
 
-    private IExpressionNode ProcessNode(IExpressionNode node, IRContext context, bool noDupForIncDec = false)
+    private IExpressionNode ProcessNode(IExpressionNode node, IIRGenerator context, bool noDupForIncDec = false)
     {
         IExpressionNode error()
         {
@@ -323,7 +326,7 @@ public class CodeGenBackend : ICompilationStage
         };
     }
 
-    private IExpressionNode ParseCallOperation(FunctionCallOperation call, IRContext context)
+    private IExpressionNode ParseCallOperation(FunctionCallOperation call, IIRGenerator context)
     {
         foreach (var paramNode in call.ArgumentNodes.Reverse())
         {
@@ -342,7 +345,7 @@ public class CodeGenBackend : ICompilationStage
         return call;
     }
 
-    private IExpressionNode ParseNewArrayOperation(NewArrayOperation newArr, IRContext context)
+    private IExpressionNode ParseNewArrayOperation(NewArrayOperation newArr, IIRGenerator context)
     {
         var rhs = ProcessNode(newArr.Right, context);
         AddLoad(rhs, context);
@@ -351,7 +354,7 @@ public class CodeGenBackend : ICompilationStage
         return newArr;
     }
 
-    private IExpressionNode ParseUnaryOperation(UnaryOperation unOp, IRContext context, bool noDupForIncDec = false)
+    private IExpressionNode ParseUnaryOperation(UnaryOperation unOp, IIRGenerator context, bool noDupForIncDec = false)
     {
         // i++:
         // load i
@@ -392,7 +395,7 @@ public class CodeGenBackend : ICompilationStage
         return unOp;
     }
 
-    private IExpressionNode ParseBinaryOperation(BinaryOperation binOp, IRContext context)
+    private IExpressionNode ParseBinaryOperation(BinaryOperation binOp, IIRGenerator context)
     {
         if (binOp.OperationType == OperationType.Cast)
         {
@@ -426,7 +429,7 @@ public class CodeGenBackend : ICompilationStage
         }
     }
 
-    private void AddAssignment(IExpressionNode node, IRContext context)
+    private void AddAssignment(IExpressionNode node, IIRGenerator context)
     {
         if (node is not BinaryOperation binOp)
         {
@@ -446,7 +449,7 @@ public class CodeGenBackend : ICompilationStage
         }
     }
 
-    private void AddLoad(IExpressionNode node, IRContext context)
+    private void AddLoad(IExpressionNode node, IIRGenerator context)
     {
         if (node is not BinaryOperation binOp)
         {

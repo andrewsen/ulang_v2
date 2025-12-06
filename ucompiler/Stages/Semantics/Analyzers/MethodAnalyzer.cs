@@ -27,6 +27,33 @@ public class MethodAnalyzer : AnalyzerBase
 
     public void Verify()
     {
+        void reportEntrypointRedefinition()
+        {
+            InfoProvider.AddWarning("Entrypoint redefinition", ExceptionType.EntrypointRedefinition, method.Name.Position);
+            InfoProvider.AddInfo("Previously defined here:", ExceptionType.None, CompilerContext.Context.Entrypoint.Name.Position);
+        }
+
+        if (method.EntityModifiers.HasFlag(ClassEntityModifiers.Static) && method.Name == "Main")
+        {
+            if (method.Parameters.Count == 0)
+            {
+                if (CompilerContext.Context.Entrypoint != null)
+                {
+                    reportEntrypointRedefinition();
+                }
+                CompilerContext.Context.Entrypoint = method;
+            }
+            else if (method.Parameters.Count == 1 && method.Parameters[0].Type is ArrayType arr
+                && arr.Dimensions == 1 && arr.InnerType.Type == DataType.String)
+            {
+                if (CompilerContext.Context.Entrypoint != null)
+                {
+                    reportEntrypointRedefinition();
+                }
+                CompilerContext.Context.Entrypoint = method;
+            }
+        }
+
         foreach (var expr in method.Scope.Expressions)
         {
             VerifyExpression(expr, method.Scope);
@@ -45,7 +72,7 @@ public class MethodAnalyzer : AnalyzerBase
         switch (expression)
         {
             case Expression expr:
-                AssignExpressionType(expr, scope);
+                AnalyzeExpression(expr, scope, discardResult: true);
                 break;
             case IfBlock ifExp:
                 ProcessIf(ifExp, scope);
@@ -98,7 +125,7 @@ public class MethodAnalyzer : AnalyzerBase
         }
         else
         {
-            AssignExpressionType(returnExp.Expression, scope);
+            AnalyzeExpression(returnExp.Expression, scope);
         }
 
         if (!returnExp.Expression.Type.ExactlyMatches(methodReturnType)
@@ -124,13 +151,13 @@ public class MethodAnalyzer : AnalyzerBase
 
         if (forExp.Condition is not null)
         {
-            AssignExpressionType(forExp.Condition, forExp.Scope);
+            AnalyzeExpression(forExp.Condition, forExp.Scope);
             VerifyTypesMatch(typeRegistry.FindType(Alphabet.TYPE_BOOL), forExp.Condition, forExp.Scope);
         }
 
         if (forExp.Iteration is not null)
         {
-            AssignExpressionType(forExp.Iteration, forExp.Scope);
+            AnalyzeExpression(forExp.Iteration, forExp.Scope, discardResult: true);
         }
 
         WithLoopContext(forExp, () => VerifyExpression(forExp.Body, forExp.Scope));
@@ -164,7 +191,7 @@ public class MethodAnalyzer : AnalyzerBase
     {
         foreach (var conditionalPart in ifExp.ConditionBlockList)
         {
-            AssignExpressionType(conditionalPart.Condition, scope);
+            AnalyzeExpression(conditionalPart.Condition, scope);
             VerifyTypesMatch(typeRegistry.FindType(Alphabet.TYPE_BOOL), conditionalPart.Condition, scope);
             VerifyExpression(conditionalPart.Body, scope);
         }
@@ -191,7 +218,7 @@ public class MethodAnalyzer : AnalyzerBase
 
         if (declaration.InitExptession is {} expr)
         {
-            AssignExpressionType(expr, scope);
+            AnalyzeExpression(expr, scope);
             if (declaration.Variable.Type is not null)
             {
                 VerifyTypesMatch(declaration.Variable.Type, expr, scope);
@@ -219,6 +246,7 @@ public class MethodAnalyzer : AnalyzerBase
             );
         }
 
+        method.AddLocal(declaration.Variable);
         scope.Locals.Add(declaration.Variable);
     }
 }

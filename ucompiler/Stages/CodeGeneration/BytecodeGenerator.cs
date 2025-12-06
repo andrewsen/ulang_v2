@@ -1,17 +1,35 @@
+using System;
 using System.Collections.Generic;
+using System.Numerics;
+using System.Runtime.InteropServices;
 using Compiler.Logger;
 using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Expressions;
+using Compiler.Stages.Tokenization;
 
 namespace Compiler.Stages.CodeGeneration;
 
-public class IRContext
+public class BytecodeRepresentation(byte[] bytes) : IIRRepresentation
 {
-    readonly private List<string> asm = [];
+    public byte[] Bytes { get; } = bytes;
+}
+
+public class BytecodeGenerator : IIRGenerator
+{
+    readonly private List<byte> bytecode = [];
     private readonly Stack<(IRLabel, IRLabel)> loopContext = [];
     private int irLabelCounter = 0;
+    private IModuleContext moduleContext;
 
-    public IEnumerable<string> IR => asm;
+    public BytecodeGenerator(IModuleContext moduleContext)
+    {
+        this.moduleContext = moduleContext;
+    }
+
+    public IIRRepresentation GetResult()
+    {
+        throw new System.NotImplementedException();
+    }
 
     public void AddOperation(OperationType operationType, bool noDupForIncDec = false)
     {
@@ -21,76 +39,76 @@ public class IRContext
                 break;
             case OperationType.PreInc:
             case OperationType.PostInc:
-                asm.Add("inc");
+                Add(OpCodes.INC);
                 break;
             case OperationType.PreDec:
             case OperationType.PostDec:
-                asm.Add("dec");
+                Add(OpCodes.DEC);
                 break;
             case OperationType.UnaryPlus:
                 break;
             case OperationType.UnaryMinus:
-                asm.Add("neg");
+                Add(OpCodes.NEG);
                 break;
             case OperationType.Add:
-                asm.Add("add");
+                Add(OpCodes.NEG);
                 break;
             case OperationType.Sub:
-                asm.Add("sub");
+                Add(OpCodes.NEG);
                 break;
             case OperationType.Mul:
-                asm.Add("mul");
+                Add(OpCodes.NEG);
                 break;
             case OperationType.Div:
-                asm.Add("div");
+                Add(OpCodes.NEG);
                 break;
             case OperationType.Mod:
-                asm.Add("mod");
+                Add(OpCodes.NEG);
                 break;
             case OperationType.BinOr:
-                asm.Add("or");
+                Add(OpCodes.OR);
                 break;
             case OperationType.BinAnd:
-                asm.Add("and");
+                Add(OpCodes.AND);
                 break;
             case OperationType.Xor:
-                asm.Add("xor");
+                Add(OpCodes.XOR);
                 break;
             case OperationType.Inv:
-                asm.Add("inv");
+                Add(OpCodes.INV);
                 break;
             case OperationType.ShiftLeft:
-                asm.Add("shl");
+                Add(OpCodes.SHL);
                 break;
             case OperationType.ShiftRight:
-                asm.Add("shr");
+                Add(OpCodes.SHR);
                 break;
             case OperationType.Not:
-                asm.Add("not");
+                Add(OpCodes.NOT);
                 break;
             case OperationType.And:
-                asm.Add("and");
+                Add(OpCodes.AND);
                 break;
             case OperationType.Or:
-                asm.Add("or");
+                Add(OpCodes.OR);
                 break;
             case OperationType.Equals:
-                asm.Add("eq");
+                Add(OpCodes.EQ);
                 break;
             case OperationType.NotEquals:
-                asm.Add("ne");
+                Add(OpCodes.NEQ);
                 break;
             case OperationType.GreaterEquals:
-                asm.Add("geq");
+                Add(OpCodes.GTE);
                 break;
             case OperationType.LowerEquals:
-                asm.Add("leq");
+                Add(OpCodes.LTE);
                 break;
             case OperationType.Greater:
-                asm.Add("ge");
+                Add(OpCodes.GT);
                 break;
             case OperationType.Lower:
-                asm.Add("le");
+                Add(OpCodes.LT);
                 break;
             // case OperationType.Cast:
             //     break;
@@ -148,31 +166,40 @@ public class IRContext
             switch (constTerm.Type.Type)
             {
                 case DataType.Char:
-                    asm.Add($"ld_char '{constTerm.Token}'");
+                    Add(OpCodes.LDC_CHR, constTerm.Token.Representation[0]);
                     break;
                 case DataType.Bool:
-                    asm.Add($"ld_{constTerm.Token}");
+                    if (constTerm.Token == Alphabet.TRUE)
+                        Add(OpCodes.LDC_TRUE);
+                    else
+                        // TODO: Check?
+                        Add(OpCodes.LDC_FALSE);
                     break;
                 case DataType.Double:
-                    asm.Add($"ld_f {constTerm.Token}");
+                    Add(OpCodes.LDC_F64, double.Parse(constTerm.Token));
                     break;
                 case DataType.I8:
                 case DataType.I16:
                 case DataType.I32:
+                    Add(OpCodes.LDC_I32, int.Parse(constTerm.Token));
+                    break;
                 case DataType.I64:
-                    asm.Add($"ld_i {constTerm.Token}");
+                    Add(OpCodes.LDC_I64, long.Parse(constTerm.Token));
                     break;
                 case DataType.UI8:
                 case DataType.UI16:
                 case DataType.UI32:
+                    Add(OpCodes.LDC_UI32, uint.Parse(constTerm.Token));
+                    break;
                 case DataType.UI64:
-                    asm.Add($"ld_i {constTerm.Token}");
+                    Add(OpCodes.LDC_UI64, ulong.Parse(constTerm.Token));
                     break;
                 case DataType.Null:
-                    asm.Add($"ld_null");
+                    Add(OpCodes.LDC_NULL);
                     break;
                 case DataType.String:
-                    asm.Add($"ld_str {constTerm.Token}");
+                    int stringRef = moduleContext.GetUserStringAddress(constTerm.Token);
+                    Add(OpCodes.LDC_STR, stringRef);
                     break;
             }
         }
@@ -182,20 +209,20 @@ public class IRContext
             {
                 if (f.EntityModifiers.HasFlag(ClassEntityModifiers.Static))
                 {
-                    asm.Add($"ld_sfld {f.Class.Name}::{f.Name}");
+                    asm.Add($"ld_sfld {f.Class.Name}::{f.Index}");
                 }
                 else
                 {
-                    asm.Add($"ld_fld {f.Class.Name}::{f.Name}");
+                    asm.Add($"ld_fld {f.Class.Name}::{f.Index}");
                 }
             }
             else if (identifier.Identifier is Parameter)
             {
-                asm.Add($"ld_arg {identifier.Identifier.Name}");
+                asm.Add($"ld_arg {identifier.Identifier.Index}");
             }
             else if (identifier.Identifier is Variable)
             {
-                asm.Add($"ld_loc {identifier.Identifier.Name}");
+                asm.Add($"ld_loc {identifier.Identifier.Index}");
             }
             else
             {
@@ -212,20 +239,20 @@ public class IRContext
             {
                 if (f.EntityModifiers.HasFlag(ClassEntityModifiers.Static))
                 {
-                    asm.Add($"st_sfld {f.Class.Name}::{f.Name}");
+                    asm.Add($"st_sfld {f.Class.Name}::{f.Index}");
                 }
                 else
                 {
-                    asm.Add($"st_fld {f.Class.Name}::{f.Name}");
+                    asm.Add($"st_fld {f.Class.Name}::{f.Index}");
                 }
             }
             else if (identifier.Identifier is Parameter)
             {
-                asm.Add($"st_arg {identifier.Identifier.Name}");
+                asm.Add($"st_arg {identifier.Identifier.Index}");
             }
             else if (identifier.Identifier is Variable)
             {
-                asm.Add($"st_loc {identifier.Identifier.Name}");
+                asm.Add($"st_loc {identifier.Identifier.Index}");
             }
             else
             {
@@ -236,7 +263,7 @@ public class IRContext
 
     public void AddCall(Method callee)
     {
-        asm.Add($"call {callee.Signature}");
+        asm.Add($"call {callee.Class.Name}::{callee.Index}");
     }
 
     public void AddReturn()
@@ -298,7 +325,7 @@ public class IRContext
 
     public void AddNew(Method callee)
     {
-        asm.Add($"new {callee.Signature}");
+        asm.Add($"new {callee.Class.Name}::{callee.Index}");
     }
 
     public void AddCast(TypeTerminal type)
@@ -361,5 +388,31 @@ public class IRContext
     public void AddArraySet()
     {
         asm.Add("st_elem");
+    }
+
+    public void AddPop()
+    {
+        throw new System.NotImplementedException();
+    }
+
+    private void Add(OpCodes opCode)
+    {
+        bytecode.Add((byte)opCode);
+    }
+
+    private void Add(OpCodes opCode, byte[] args)
+    {
+        bytecode.Add((byte)opCode);
+        bytecode.AddRange(args);
+    }
+
+    private void Add<T>(OpCodes opCode, T arg) where T : struct
+    {
+        bytecode.Add((byte)opCode);
+        ReadOnlySpan<byte> argBytes = MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(ref arg, 1));
+        for (int i = 0; i < argBytes.Length; i++)
+        {
+            bytecode.Add(argBytes[i]);
+        }
     }
 }

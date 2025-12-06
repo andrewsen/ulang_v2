@@ -28,8 +28,14 @@ namespace Compiler.Stages.Parsing.Types
             return type.Type <= DataType.I64;
         }
 
-        public static bool IsNumericType(IType type) {
+        public static bool IsNumericType(IType type)
+        {
             return type.Type <= DataType.Double;
+        }
+        
+        public static bool IsPlainType(IType type)
+        {
+            return type.Type <= DataType.Bool;
         }
 
         public static int SizeOf(DataType type) {

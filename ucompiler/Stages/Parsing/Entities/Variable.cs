@@ -6,6 +6,7 @@ namespace Compiler.Stages.Parsing.Entities
 {
     public class Variable : INamedEntity
     {
+        public int Index { get; set; }
         public bool IsAssigned { get; set; }
         public bool IsUsed { get; set; }
         public bool IsConst { get; set; }

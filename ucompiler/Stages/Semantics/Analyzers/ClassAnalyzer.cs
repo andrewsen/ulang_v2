@@ -4,7 +4,6 @@ using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using Compiler;
-using Compiler.Logger;
 using Compiler.Stages.Parsing.Attributes;
 using Compiler.Stages.Parsing.Entities;
 using Compiler.Stages.Parsing.Expressions;
@@ -12,6 +11,7 @@ using Compiler.Stages.Parsing.Statements;
 using Compiler.Stages.Semantics;
 using Compiler.Stages.Semantics.Extensions;
 using Compiler.Stages.Tokenization;
+using ucompiler.Logger;
 
 namespace Compiler.Stages.Semantics.Analyzers;
 
